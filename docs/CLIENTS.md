@@ -4,15 +4,16 @@
 
 | 項目 | 值 |
 |---|---|
-| Base URL | `http://<HOST_LAN_IP>:1235/v1` |
+| Base URL | `http://<HOST_LAN_IP>:1235/v1`（LiteLLM 入口） |
 | Model ID | `gufo-35b` |
-| API Key | 任意值（Gufo 忽略；客戶端若必填給 `unused`） |
+| API Key | **必要**：`Authorization: Bearer <LITELLM_MASTER_KEY>`（無 key → 401） |
 
 `halopoint env` 會直接印出這組設定。
 
 ```bash
-curl -s http://192.168.23.217:1235/v1/models | jq
-halopoint smoke
+curl -s -H "Authorization: Bearer $KEY" http://192.168.23.217:1235/v1/models | jq
+halopoint litellm test gufo-35b      # 錯 key → 401、正確 key → 200
+halopoint smoke                      # 直連 Gufo（127.0.0.1:1934），不經 LiteLLM
 ```
 
 支援的路由：`/v1/chat/completions`、`/v1/responses`、`/v1/messages`（Anthropic 格式）、

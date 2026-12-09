@@ -97,7 +97,8 @@ halopoint smoke
 * [docs/MODEL_QWEN4_ABLIT.md](docs/MODEL_QWEN4_ABLIT.md) — 模型來源、MTP 時間線、digest
 * [docs/CLIENTS.md](docs/CLIENTS.md) — hermes / opencode / dsh 連線
 * [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — 量測紀錄
-* [docs/FALLBACK_PLAN.md](docs/FALLBACK_PLAN.md) — Phase 2：LiteLLM 與 fallback 鏈
+* [docs/FALLBACK_PLAN.md](docs/FALLBACK_PLAN.md) — Phase 2 設計與 fallback 概念
+* [docs/LITELLM.md](docs/LITELLM.md) — LiteLLM 入口層：金鑰、UI、資料庫、疑難排解
 
 ## 驗證
 
