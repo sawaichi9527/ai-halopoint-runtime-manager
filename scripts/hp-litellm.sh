@@ -111,7 +111,7 @@ YAML
 
   chmod 600 "${LITELLM_DIR}/docker-compose.yml"
   hp_info "rendered: ${LITELLM_DIR}/{docker-compose.yml,config.yaml}"
-  hp_info "config.yaml 是 600（內含 model_list，不含金鑰；金鑰來源是 ${LITELLM_ENV}）"
+  hp_info "config.yaml 是 644（只含 model_list，無金鑰；金鑰來源是 ${LITELLM_ENV}）"
 }
 
 cmd="${1:-status}"
@@ -150,7 +150,7 @@ print("unhealthy:", [e.get("model") for e in d.get("unhealthy_endpoints",[])])' 
     for u in 127.0.0.1:1934 127.0.0.1:1935; do
       printf '%-16s /ready=%s\n' "${u}" "$(curl -s -o /dev/null -w '%{http_code}' "http://${u}/ready" || echo err)"
     done
-    for u in 192.168.23.215:1235 192.168.23.217:1234 192.168.23.161:1234; do
+    for u in 192.168.23.215:1234 192.168.23.217:1234 192.168.23.161:1234; do
       printf '%-22s http=%s\n' "${u}" "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "http://${u}/v1/models" || echo timeout)"
     done
     ;;
