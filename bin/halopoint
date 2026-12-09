@@ -1,0 +1,272 @@
+#!/usr/bin/env bash
+# =====================================================================
+# halopoint — AMD Halo (Strix / Gorgon) 單機 AI 服務管理
+#
+# 這是一層薄薄的便利層；真正的權威是 runtimes.d/*.conf 與 main 分支的
+# scripts/hp-*。所有狀態都在 ~/docker-stacks/ 下，repo 本身保持乾淨。
+#
+#   halopoint list                    列出 profile 與目前狀態
+#   halopoint use <profile>           啟動（互斥；等 /ready 才返回）
+#   halopoint stop [profile]          停止
+#   halopoint restart [profile]       stop 後再 use
+#   halopoint status [profile]        容器、/props、記憶體、GTT
+#   halopoint logs [profile]          follow 容器 log
+#   halopoint smoke [profile]         一發 chat，印 timings（含 cache_n）
+#   halopoint env [profile]           印出給 client 用的 base_url / model id
+#   halopoint doctor                  主機與模型健康檢查
+#   halopoint models <cmd>            模型清單 / 驗證 / 取得
+#   halopoint bench [profile]         C1/C4 吞吐與 KV 反推
+#   halopoint help
+# =====================================================================
+set -Eeuo pipefail
+
+SELF="$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
+BIN_DIR="$(cd "$(dirname "${SELF}")" && pwd)"
+export HP_CMD="halopoint"
+# shellcheck source=../scripts/hp-common.sh
+source "${BIN_DIR}/../scripts/hp-common.sh"
+
+usage() {
+  cat <<'HELP'
+halopoint — AMD Halo 單機 AI 服務管理
+
+  halopoint list                     列出 profile（含執行狀態）
+  halopoint use <profile>            啟動並等到 /ready（互斥）
+  halopoint start <profile>          use 的別名
+  halopoint stop [profile]           停止（預設 state/last-profile）
+  halopoint restart [profile]        stop → use
+  halopoint status [profile]         容器 / /props / /slots / 記憶體 / GTT
+  halopoint logs [profile]           follow log（Ctrl-C 離開）
+  halopoint smoke [profile]          冒煙測試（兩次請求，看 cache_n）
+  halopoint env [profile]            印 client 設定（base_url / model id）
+  halopoint doctor                   完整健康檢查
+  halopoint models list|verify|ensure|import|download
+  halopoint bench [profile]          C1/C4 吞吐 + KV/token 反推
+  halopoint render [profile]         只重建 compose/.env（不啟動）
+
+環境變數：
+  HALOPOINT_ENV   主機設定檔（預設 ~/docker-stacks/config/halopoint.env）
+HELP
+}
+
+last_profile() {
+  local f="${HP_STATE_DIR}/last-profile"
+  # HP_STATE_DIR 需要 host env；這裡延後載入
+  [[ -r "${f}" ]] && cat "${f}"
+}
+
+cmd="${1:-help}"
+[[ $# -gt 0 ]] && shift || true
+
+case "${cmd}" in
+  help|-h|--help)
+    usage
+    ;;
+
+  list)
+    hp_load_host_env
+    printf '%-22s %-8s %-10s %-8s %-6s %s\n' PROFILE ENGINE CTX/SESS MODELID STATE
+    local p
+    for p in $(hp_profile_list_ids); do
+      (
+        hp_load_profile "${p}"
+        st="$(hp_container_state)"
+        ready="-"
+        curl -sf -m 1 -o /dev/null "${HP_READY_URL}" && ready="ready"
+        printf '%-22s %-8s %-10s %-8s %-6s %s\n' \
+          "${HP_PROFILE_ID}" "${ENGINE}" "${SESSIONS}x${CONTEXT}" \
+          "${SERVED_MODEL_NAME}" "${st}/${ready}"
+      )
+    done
+    ;;
+
+  use|start)
+    pid="${1:-}"
+    hp_load_host_env
+    [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    hp_require_profile "${pid}"
+    hp_load_profile "${pid}"
+    hp_require_docker
+
+    # --- preflight -------------------------------------------------
+    [[ -d "${HP_MODEL_DIR}" ]] || hp_die "模型目錄不存在: ${HP_MODEL_DIR}"
+    [[ -f "${HP_MODEL_PATH}" ]] || hp_die "模型檔不存在: ${HP_MODEL_PATH}"
+    if [[ -n "${DFLASH_FILE:-}" && ! -f "${HP_DFLASH_PATH}" ]]; then
+      hp_die "DFlash2 drafter 不存在: ${HP_DFLASH_PATH}
+先執行: halopoint models download ${HP_PROFILE_ID}"
+    fi
+    if [[ -f "${HP_REPO}/models.lock" ]]; then
+      "${HP_SCRIPTS_DIR}/hp-models.sh" verify >/dev/null 2>&1 \
+        || hp_warn "models.lock 驗證未通過（可先跑: halopoint models verify）"
+    fi
+
+    req_mib="$(hp_estimate_required_mib)"
+    gtt_mib="$(hp_gtt_total_mib)"
+    avail_mib="$(hp_mem_available_mib)"
+    hp_info "記憶體預估：需要 ${req_mib} MiB（權重+KV+快取+系統餘裕）"
+    hp_info "            GTT ${gtt_mib} MiB / MemAvailable ${avail_mib} MiB"
+
+    if (( gtt_mib > 0 && req_mib > gtt_mib )); then
+      hp_die "預估需求 ${req_mib} MiB 超過 GTT ${gtt_mib} MiB；請下修 CONTEXT/SESSIONS 或修改 GTT"
+    fi
+    if (( req_mib > avail_mib )); then
+      hp_die "MemAvailable 不足（${avail_mib} MiB < ${req_mib} MiB）。
+若 LM Studio 已載入模型，請先在 LM Studio unload；仍不足請下修 CONTEXT/SESSIONS。"
+    fi
+
+    if hp_port_listening "${PORT}"; then
+      hp_die "port ${PORT} 已被佔用（ss -ltn | grep :${PORT}）"
+    fi
+    if pgrep -x llama-server >/dev/null 2>&1 || hp_port_listening 1234; then
+      hp_warn "偵測到 LM Studio（:1234 / llama-server）仍在執行；它會與 Gufo 共用 GTT。"
+      hp_warn "建議先 unload 模型，否則單路效能可能下降。"
+    fi
+
+    # 同一時間只允許一條 profile（單機、綁同一組裝置）
+    for other in $(hp_profile_list_ids); do
+      [[ "${other}" == "${HP_PROFILE_ID}" ]] && continue
+      (
+        hp_load_profile "${other}"
+        if [[ "$(hp_container_state)" == "running" ]]; then
+          echo "停止其他 profile: ${HP_PROFILE_ID} (${HP_CONTAINER})"
+          docker stop "${HP_CONTAINER}" >/dev/null 2>&1 || true
+        fi
+      )
+    done
+
+    # --- render & up ------------------------------------------------
+    hp_render_compose
+    hp_write_env_file
+    echo "${HP_PROFILE_ID}" > "${HP_STATE_DIR}/last-profile"
+
+    hp_info "啟動 ${HP_PROFILE_NAME} (${HP_CONTAINER}) …"
+    hp_compose up -d
+
+    hp_wait_ready "${HALOPOINT_READY_TIMEOUT:-1800}" || hp_die "服務未就緒"
+    hp_info "READY"
+    hp_print_endpoint
+    ;;
+
+  stop|down)
+    pid="${1:-}"
+    hp_load_host_env
+    if [[ -z "${pid}" ]]; then
+      pid="$(cat "${HP_STATE_DIR}/last-profile" 2>/dev/null || true)"
+      [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    fi
+    hp_load_profile "${pid}"
+    hp_require_docker
+    hp_compose down
+    hp_info "stopped: ${HP_CONTAINER}"
+    ;;
+
+  restart)
+    pid="${1:-}"
+    hp_load_host_env
+    [[ -n "${pid}" ]] || pid="$(cat "${HP_STATE_DIR}/last-profile" 2>/dev/null || true)"
+    [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    "${BIN_DIR}/halopoint" stop "${pid}"
+    "${BIN_DIR}/halopoint" use "${pid}"
+    ;;
+
+  status)
+    pid="${1:-}"
+    hp_load_host_env
+    [[ -n "${pid}" ]] || pid="$(cat "${HP_STATE_DIR}/last-profile" 2>/dev/null || true)"
+    [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    hp_load_profile "${pid}"
+
+    echo "profile : ${HP_PROFILE_ID} (${HP_PROFILE_NAME})"
+    echo "state   : $(hp_container_state)"
+    echo "image   : ${IMAGE}"
+    echo "bind    : ${HP_BIND_ADDR}:${PORT} -> 8080"
+    echo "model   : ${HP_MODEL_PATH}"
+    echo "mem     : GTT $(hp_gtt_total_mib) MiB total / VRAM $(hp_vram_total_mib) MiB / MemAvailable $(hp_mem_available_mib) MiB"
+    if [[ -f /sys/class/drm/card1/device/mem_info_gtt_used ]]; then
+      echo "gtt_used: $(awk -v b="$(cat /sys/class/drm/card1/device/mem_info_gtt_used)" 'BEGIN{printf "%.1f GiB", b/1073741824}')"
+    fi
+
+    if curl -sf -m 2 -o /dev/null "${HP_READY_URL}"; then
+      echo "--- /props ---"
+      curl -sf -m 3 "http://127.0.0.1:${PORT}/props" | head -c 2000; echo
+      echo "--- /slots ---"
+      curl -sf -m 3 "http://127.0.0.1:${PORT}/slots" | head -c 1500; echo
+    else
+      echo "(未就緒，略過 /props、/slots)"
+    fi
+    ;;
+
+  logs)
+    pid="${1:-}"
+    hp_load_host_env
+    [[ -n "${pid}" ]] || pid="$(cat "${HP_STATE_DIR}/last-profile" 2>/dev/null || true)"
+    [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    hp_load_profile "${pid}"
+    docker logs -f --tail 80 "${HP_CONTAINER}"
+    ;;
+
+  env)
+    pid="${1:-}"
+    hp_load_host_env
+    [[ -n "${pid}" ]] || pid="$(cat "${HP_STATE_DIR}/last-profile" 2>/dev/null || true)"
+    [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    hp_load_profile "${pid}"
+    cat <<EOF
+OPENAI_BASE_URL=${HP_BASE_URL}
+OPENAI_API_KEY=unused
+MODEL=${SERVED_MODEL_NAME}
+
+# opencode / hermes-agent / dsh 設定片段
+{
+  "base_url": "${HP_BASE_URL}",
+  "model": "${SERVED_MODEL_NAME}"
+}
+EOF
+    ;;
+
+  smoke)
+    pid="${1:-}"
+    hp_load_host_env
+    [[ -n "${pid}" ]] || pid="$(cat "${HP_STATE_DIR}/last-profile" 2>/dev/null || true)"
+    [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    hp_load_profile "${pid}"
+    "${HP_SCRIPTS_DIR}/hp-smoke.sh" "${HP_PROFILE_ID}"
+    ;;
+
+  bench)
+    pid="${1:-}"
+    hp_load_host_env
+    [[ -n "${pid}" ]] || pid="$(cat "${HP_STATE_DIR}/last-profile" 2>/dev/null || true)"
+    [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    hp_load_profile "${pid}"
+    "${HP_SCRIPTS_DIR}/hp-bench.sh" "${HP_PROFILE_ID}"
+    ;;
+
+  doctor)
+    hp_load_host_env
+    "${HP_SCRIPTS_DIR}/hp-doctor.sh"
+    ;;
+
+  models)
+    hp_load_host_env
+    shift_args=("$@")
+    "${HP_SCRIPTS_DIR}/hp-models.sh" "${shift_args[@]:-list}"
+    ;;
+
+  render)
+    pid="${1:-}"
+    hp_load_host_env
+    [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    hp_load_profile "${pid}"
+    hp_render_compose
+    hp_write_env_file
+    hp_info "rendered: ${HP_COMPOSE_FILE}"
+    hp_info "rendered: ${HP_ENV_FILE}"
+    ;;
+
+  *)
+    hp_warn "未知指令: ${cmd}"
+    usage
+    exit 2
+    ;;
+esac

@@ -1,0 +1,121 @@
+# 部署：Gufo v0.41.0 單機（Qwen4-35B-A3B）
+
+## 拓撲
+
+```
+單機（Strix Halo 128 GB / Gorgon Halo 192 GB）
+  Gufo 容器（gufo-runtime:0.41.0）
+    /models  ←  /mnt/m88/halopoint_models            (ro)
+    /cache   ←  ~/docker-stacks/halopoint-<profile>/cache
+    :8080    →  <HOST_LAN_IP>:1235
+  客戶端（hermes-agent / opencode / dsh）：OpenAI 相容 API
+```
+
+**沒有 cluster、沒有多節點、沒有分散式。** 一進程一模型；要換模型就是換 profile。
+
+## 檔案落點
+
+| 內容 | 路徑 |
+|---|---|
+| repo | `~/workspace/ai-halopoint-runtime-manager` |
+| CLI | `~/bin/halopoint` → repo `bin/halopoint` |
+| 主機設定 | `~/docker-stacks/config/halopoint.env`（600，不進 git） |
+| 模型 | `/mnt/m88/halopoint_models/<model>/`（nvme0，冷資料） |
+| stack（compose + .env + cache） | `~/docker-stacks/halopoint-<profile>/`（nvme1） |
+| log | `~/docker-stacks/logs/halopoint-<profile>/` |
+
+## 日常指令
+
+```bash
+halopoint list
+halopoint use gufo-35b      # 等到 /ready 才返回
+halopoint status
+halopoint smoke                    # 兩次請求，看 cache_n
+halopoint logs
+halopoint stop
+```
+
+`use` 會先做 preflight：port 是否被佔用、`MemAvailable` 與 GTT 是否足夠、
+模型是否存在且通過 `models.lock`、其他 profile 是否在跑（會先停掉）。
+
+## Profile 參數
+
+| 參數 | 值 | 理由 |
+|---|---|---|
+| image | `0.41.0` | 不用 `latest`；0.41.0 才為 Qwen4 加入 DFlash2，並修掉兩個長上下文 bug |
+| `--sessions` | 4 | 同時計算的請求數；**每個 session 各佔一份完整 context** |
+| `--context` | 262144 | 每請求 256K；不是全域池 |
+| `--speculative` | `mtp` / `dflash2` | mtp 用模型內建頭（已同步 2026-12-07）；dflash2 需 0.22 GiB drafter |
+| `--reasoning-effort` | `low` | **固定**；逐請求變動會讓前綴快取全失效 |
+| `--cache-ram-bytes` | 4 GiB | 必須明設，否則自動吃「可用 RAM 一半、上限 32 GiB」 |
+| `--cache-disk` | 32 GiB | 重啟後前綴還原；**一個目錄只能給一個 server** |
+| `--max-pending` | 24 | 佇列滿回 429，讓上游 failover |
+| `--stall-timeout-ms` | 120000 | GPU hang 轉成 `device_lost` 退出，交給 restart policy |
+| container restart | `on-failure:3` | GPU hang 會自動救；主機重開不會自己起來（手動管理） |
+
+## 記憶體預算（128 GB 機種）
+
+單模型（worker）：
+
+| 項目 | GiB |
+|---|---:|
+| 權重（shard1 23.02 + shard2 10.73） | 33.75 |
+| mmproj | 0.84 |
+| KV（4 × 256K × 20 KiB） | 20.00 |
+| RAM 快取 | 4.00 |
+| 系統餘裕 | 8.00 |
+| **合計** | **≈ 66.6** |
+| GTT 可用（本機目前） | 100 |
+
+兩模型常駐（worker + architect 1×256K）：
+
+| 項目 | GiB |
+|---|---:|
+| worker（上表） | 58.6 |
+| architect：16.45 + 0.84 + KV 16 + cache 4 | 37.3 |
+| 系統餘裕 | 8.0 |
+| **合計** | **≈ 103.9** |
+| 需要的 GTT | **112**（規劃中，需改 GRUB） |
+
+> Gufo **不支援 KV cache 量化**（沒有 llama.cpp 的 `-ctk/-ctv`），所以 KV 一律以
+> f16 計算：Qwen4 20 KiB/token、Qwen3.8-27B 64 KiB/token。
+
+`halopoint use` 會用同一套公式算一次，不足就**拒絕啟動**並列出缺口。
+
+## 分階段上線
+
+| 階段 | 動作 | 驗收 |
+|---|---|---|
+| P1 | `use`（先確認 4×256K 能載入） | 無 OOM、`/ready` 200 |
+| P2 | `smoke` 兩次 | 第二次 `cache_n > 0` |
+| P3 | `bench` | C1/C4 tok/s 有紀錄 |
+| P4 | 滿載觀察 30 分鐘 | `/slots` 無長期等待、`MemAvailable` 不低於 2 GiB |
+
+## 觀測端點
+
+| 端點 | 用途 |
+|---|---|
+| `GET /ready` | 模型可服務（載入中所有路由回 503） |
+| `GET /health` | 行程活著 |
+| `GET /props` | 實際 ctx / sessions / 版本 |
+| `GET /slots` | 每個 session 在做什麼 |
+| `GET /metrics` | Prometheus：吞吐、佇列、快取命中、投機接受率 |
+
+## 疑難排解
+
+| 症狀 | 處理 |
+|---|---|
+| 容器啟動即退出，`unknown option` | 0.40.0 起 CLI 嚴格解析；比對版本與旗標 |
+| `503 device_lost`，exit 75 | GPU 重置；`on-failure` 會重啟，持續發生請看 `dmesg` |
+| `503 insufficient_memory` | 可用 RAM 太低；下修 `CONTEXT`／`SESSIONS`／`CACHE_RAM_BYTES` |
+| `507 insufficient_memory_permanent` | prompt 永遠塞不進 context，調降 `--context` |
+| `429` | 佇列滿（`--max-pending`），設計行為 |
+| 第二輪仍很慢、`cache_n≈0` | 前綴被破壞：tools 順序、system prompt、reasoning effort |
+| 讀不到 GPU | 不在 `video`/`render` 群組；或 compose 用了群組「名稱」而非 GID |
+| 掛載後模型不見 | `/mnt/m88` 未掛載；compose 已設 `create_host_path: false` 會直接報錯 |
+
+## 安全
+
+* Gufo **沒有認證、會忽略 API key**。因此只綁 `HOST_LAN_IP:1235`，不要 `0.0.0.0`。
+* 要給更多機器用，前面放反向代理（TLS + 存取控制 + 速率限制）或走 SSH 通道。
+* 本專案不做開機常駐：沒有 systemd unit，重開機後由使用者手動 `halopoint use`。

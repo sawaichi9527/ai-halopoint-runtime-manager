@@ -1,0 +1,98 @@
+# 客戶端連線
+
+## 端點
+
+| 項目 | 值 |
+|---|---|
+| Base URL | `http://<HOST_LAN_IP>:1235/v1` |
+| Model ID | `gufo-35b` |
+| API Key | 任意值（Gufo 忽略；客戶端若必填給 `unused`） |
+
+`halopoint env` 會直接印出這組設定。
+
+```bash
+curl -s http://192.168.23.217:1235/v1/models | jq
+halopoint smoke
+```
+
+支援的路由：`/v1/chat/completions`、`/v1/responses`、`/v1/messages`（Anthropic 格式）、
+`/v1/completions`、`/tokenize`、`/props`、`/slots`、`/metrics`。
+
+## 為什麼只綁 LAN IP
+
+Gufo 沒有認證，且會**忽略** `Authorization` header。因此本專案只把 port 綁在單一
+LAN 位址（`HOST_LAN_IP`），不對 `0.0.0.0` 發佈。小團隊區網視為可信任邊界。
+
+若要跨網段，前面加一層反向代理（TLS + 基本認證 + 速率限制），或走 SSH 通道：
+
+```bash
+ssh -N -L 1235:127.0.0.1:1235 eye@192.168.23.217
+```
+
+## Python
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://192.168.23.217:1235/v1", api_key="unused")
+r = client.chat.completions.create(
+    model="gufo-35b",
+    messages=[{"role": "user", "content": "hello"}],
+    max_tokens=2048,
+)
+print(r.choices[0].message.content)
+```
+
+## opencode
+
+```jsonc
+{
+  "provider": {
+    "halopoint": {
+      "npm": "@ai-sdk/openai-compatible",
+      "options": { "baseURL": "http://192.168.23.217:1235/v1", "apiKey": "unused" },
+      "models": {
+        "gufo-35b": { "name": "Qwen4 35B-A3B (Halo)" }
+      }
+    }
+  }
+}
+```
+
+視覺輸入要自己宣告（見下節）：
+
+```jsonc
+"gufo-35b": { "name": "Qwen4 35B-A3B", "modalities": { "input": ["text", "image"] } }
+```
+
+## hermes-agent / dsh
+
+```yaml
+model:
+  base_url: http://192.168.23.217:1235/v1
+  name: gufo-35b
+  api_key: unused
+  supports_vision: true      # 只有需要圖片時
+```
+
+## 三個必知的坑
+
+1. **model id 必須完全一致**：Gufo 對不符的 model id 直接回錯（不像 llama.cpp 默默接受）。
+2. **thinking 會吃 token**：Qwen4 預設會思考，`max_tokens` 太小會出現
+   `finish_reason=length` 且 `content` 為空。格式化輸出請給 ≥1024 tokens，
+   或送 `chat_template_kwargs: {"enable_thinking": false}`。
+3. **前綴快取很脆弱**：tools 清單順序、system prompt（含時間/工作目錄）、
+   reasoning effort 任一變動都會讓 `cache_n` 歸零、整段歷史重算。
+   把這些固定在角色層級，不要逐請求改。
+
+## Claude Code
+
+不建議：它每回合都會新增 system message，導致前綴快取完全失效、每輪重算整段
+歷史。Codex / OpenAI SDK / opencode / hermes 都正常。
+
+## 與 LM Studio 並存
+
+* LM Studio 在 `:1234`（有 API token），halopoint 在 `:1235`，互不衝突。
+* 但兩者**共用同一塊 GTT**：要跑滿血 Gufo 前，先在 LM Studio unload 模型。
+  `halopoint use` 會檢查 `MemAvailable` 並在不足時拒絕啟動。
+* 模型檔是兩份獨立副本，任一方刪除都不影響另一方。

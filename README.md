@@ -1,0 +1,102 @@
+# ai-halopoint-runtime-manager
+
+在 **AMD Halo（Strix Halo 128 GB / Gorgon Halo 192 GB）** 單機上部署與管理
+OpenAI 相容 AI 服務。目前引擎是 **Gufo v0.41.0**，模型是 **Qwen4-35B-A3B
+abliterated（UD-Q4_K_M）＋ 2026-12-07 官方 MTP 權重**。
+
+概念上是 `ai-gb10-cluster-runtime-manager` 的單機版：同樣「profile 是唯一權威、
+CLI 只是便利層」的分層，但**刻意沒有 cluster**，也**不做開機常駐**——由使用者
+用 `halopoint` 手動管理。
+
+```text
+bin/halopoint              唯一入口
+runtimes.d/*.conf          宣告式 profile（引擎、模型、ctx、sessions、快取）
+scripts/hp-*               up / down / status / smoke / doctor / models / bench
+config/halopoint.env.example
+models.lock                模型 sha256（驗證用）
+docs/                      主機前置、部署、模型來源、client、量測
+tests/lint.sh              不需要 GPU 的靜態檢查
+```
+
+## 快速開始
+
+```bash
+# 1. 主機設定（每台一份，不進 git）
+cp config/halopoint.env.example ~/docker-stacks/config/halopoint.env
+chmod 600 ~/docker-stacks/config/halopoint.env
+$EDITOR ~/docker-stacks/config/halopoint.env      # HOST_LAN_IP、MODEL_ROOT、GID
+
+# 2. 讓 CLI 可用
+ln -sfn ~/workspace/ai-halopoint-runtime-manager/bin/halopoint ~/bin/halopoint
+
+# 3. 檢查與取得模型
+halopoint doctor
+halopoint models download gufo-35b
+halopoint models verify
+
+# 4. 啟動
+halopoint use gufo-35b
+halopoint smoke
+```
+
+服務位置：`http://<HOST_LAN_IP>:1235/v1`，model id `gufo-35b`。
+詳見 [docs/CLIENTS.md](docs/CLIENTS.md)。
+
+## 指令
+
+| 指令 | 說明 |
+|---|---|
+| `halopoint list` | 列出 profile 與執行狀態 |
+| `halopoint use <profile>` | 啟動並等到 `/ready`（互斥，會先停其他 profile） |
+| `halopoint stop [profile]` | 停止 |
+| `halopoint restart [profile]` | stop → use |
+| `halopoint status [profile]` | 容器、`/props`、`/slots`、GTT、記憶體 |
+| `halopoint logs [profile]` | follow log |
+| `halopoint smoke [profile]` | 冒煙測試＋前綴快取驗證 |
+| `halopoint bench [profile]` | C1/C4 吞吐與 KV 反推 |
+| `halopoint env [profile]` | 印出 client 設定 |
+| `halopoint doctor` | 主機／模型／容器健康檢查 |
+| `halopoint models list\|verify\|ensure\|import\|download` | 模型管理 |
+
+## Profile
+
+| id | 模型 | 投機解碼 | 用途 |
+|---|---|---|---|
+| `gufo-35b` | SC117 UD-Q4_K_M（含 12-07 MTP） | 內建 MTP | 預設 |
+| `gufo-35b-df2` | 同上 ＋ DFlash2 drafter | DFlash2 | A/B 比較 |
+
+## 檔案落點
+
+| 內容 | 路徑 | 磁碟 |
+|---|---|---|
+| repo | `~/workspace/ai-halopoint-runtime-manager` | nvme1 |
+| 模型（冷資料） | `/mnt/m88/halopoint_models/` | nvme0 |
+| stack／快取／log | `~/docker-stacks/halopoint-<profile>/` | nvme1 |
+| 主機設定 | `~/docker-stacks/config/halopoint.env` | nvme1 |
+
+模型與快取分開兩顆 NVMe：讀權重走 nvme0，寫 disk cache 走 nvme1。
+與 LM Studio 的 `/mnt/m88/ai_models/` **完全分開**，不會互相覆蓋。
+
+## 重要限制
+
+* **單機、無 cluster**：不支援多節點、不支援 TP。
+* **無認證**：Gufo 忽略 API key，只綁 `HOST_LAN_IP:1235`，不對 `0.0.0.0` 發佈。
+* **無常駐**：沒有 systemd unit；重開機後自行 `halopoint use`。
+* `restart: on-failure:3`：GPU hang 會自動重啟，但主機重開不會自己起來。
+* 與 LM Studio 共用 GTT；要跑滿血前先 unload 模型。
+
+## 文件
+
+* [docs/HOST_SETUP_AMD_HALO.md](docs/HOST_SETUP_AMD_HALO.md) — BIOS、kernel、GTT、權限
+* [docs/DEPLOY_GUFO_v0.41.0.md](docs/DEPLOY_GUFO_v0.41.0.md) — 部署與參數
+* [docs/MODEL_QWEN4_ABLIT.md](docs/MODEL_QWEN4_ABLIT.md) — 模型來源、MTP 時間線、digest
+* [docs/CLIENTS.md](docs/CLIENTS.md) — hermes / opencode / dsh 連線
+* [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — 量測紀錄
+* [docs/FALLBACK_PLAN.md](docs/FALLBACK_PLAN.md) — Phase 2：LiteLLM 與 fallback 鏈
+
+## 驗證
+
+```bash
+./tests/lint.sh        # bash 語法、profile 欄位、models.lock 格式、CRLF
+halopoint doctor       # 主機與模型（需在 Halo 主機上）
+```

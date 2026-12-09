@@ -1,0 +1,17 @@
+# models.lock — 模型檔的 sha256（相對於 MODEL_ROOT）
+#
+# 驗證：halopoint models verify   （等同 cd $MODEL_ROOT && sha256sum -c models.lock）
+#
+# 來源：SC117/Qwen4-35B-A3B-abliterated-UD-GGUF @ main
+#   shard1 已含 2026-12-07 官方 MTP 權重同步（blk.40.* 30/30）
+#   shard2 是未經改動的 IQ4_NL per-layer n-gram (PLE) 表
+#
+# 格式：<sha256>  <path>
+
+93808e18f16e4b34ed3a40d016f1eaa4464e520ccc4b247cba1d842d71137f4a  qwen4-35b-a3b-ablit/UD-Q4_K_M/Qwen4-35B-A3B-abliterated-UD-Q4_K_M-00001-of-00002.gguf
+419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4  qwen4-35b-a3b-ablit/UD-Q4_K_M/Qwen4-35B-A3B-abliterated-UD-Q4_K_M-00002-of-00002.gguf
+db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e  qwen4-35b-a3b-ablit/mmproj-BF16.gguf
+
+# DFlash2 drafter（只有 qwen4-ablit-df2 profile 需要；取得後取消註解）
+# 來源：gufo-org/Qwen4-35B-A3B-DFlash2-GGUF @ main（2026-12-07）
+# a03cca1d7211e663fd032689fe8c128c7d7e8cb47f19632747875fa75cee0cac  qwen4-35b-a3b-ablit/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf

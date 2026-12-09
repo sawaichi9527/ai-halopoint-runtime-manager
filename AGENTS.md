@@ -1,0 +1,79 @@
+# AGENTS.md
+
+## OpenCode 專案目的
+
+`ai-halopoint-runtime-manager`：在 **AMD Halo 單機**（Strix Halo 128 GB /
+Gorgon Halo 192 GB）上部署與管理 OpenAI 相容 AI 服務。
+
+- 目標使用者：專案維護者本人與小型協作團隊（區網）。
+- 目前引擎：Gufo v0.41.0；模型：Qwen4-35B-A3B abliterated UD-Q4_K_M（含 2026-12-07 MTP）。
+- OpenCode 的角色：撰寫／修改 CLI、profile、文件，並在 Halo 主機上驗證。
+- 成功條件：在 Strix Halo 上 `halopoint use gufo-35b` 能拉起服務、
+  `http://<HOST_LAN_IP>:1235/v1` 可用、`halopoint smoke` 證明前綴快取有效，
+  且 `mtp` 與 `dflash2` 有可比較的量測數據。
+
+## OpenCode 工作規則
+
+- 修改任何專案檔案前，先讀取本檔與 `handoff.md`。
+- 變更保持小而可審閱，且必須與本次要求直接相關。
+- 破壞性或不可逆操作前，先列出預計變更的檔案並取得確認。
+- **不得存放密碼、API key、token、私鑰或內部憑證**；主機設定只存在
+  `~/docker-stacks/config/halopoint.env`（不進 git）。SSH 一律使用金鑰。
+- `git push`、部署、刪除、硬體控制、壓力測試等高影響操作前必須詢問。
+- 不自動修改 BIOS、grub、防火牆、docker daemon 設定；`doctor` 只偵測並提示。
+- 不停止使用者正在使用的 LM Studio；只做偵測與警告。
+
+## 程式碼變更基準
+
+- 先理解受影響的程式路徑再修改；不要在未確認共同成因前只修表象。
+- 明確說明會影響實作或驗證結果的假設。
+- 需求、安全性、測試目標或硬體行為有歧義時，先詢問。
+- 優先重複使用既有腳本與 `hp-common.sh` 的 helper，再考慮新增。
+- 優先使用標準函式庫、平台原生功能與已安裝的相依套件。
+- 以能滿足實際需求的最小變更為準；不重構無關的程式碼、命名或格式。
+- 修改後必須定義並執行對應的驗證。
+
+## 專案結構（分層，不可混合）
+
+```text
+bin/halopoint          CLI 薄層（只做參數解析與呼叫 hp-*）
+runtimes.d/*.conf      profile：唯一權威，不放 per-model 分支到腳本
+scripts/hp-common.sh   共用：載入設定、驗證、渲染 compose、等待 /ready
+scripts/hp-*.sh        單一職責的子指令
+config/*.example       主機設定範本（實際檔在 ~/docker-stacks/config/）
+models.lock            模型 sha256（驗證的唯一依據）
+docs/                  主機、部署、模型、client、量測
+```
+
+規則：
+
+- 不要在 `bin/halopoint` 裡硬寫模型或引擎邏輯。
+- 新增引擎（例如 SGLang）＝新增 `runtimes.d/*.conf` 的 `ENGINE` 與對應渲染分支，
+  CLI 指令不變。
+- 渲染出的 compose／`.env` 只存在 `~/docker-stacks/halopoint-<profile>/`，
+  repo 內不保存機器專屬產物。
+
+## 驗證
+
+```bash
+./tests/lint.sh        # bash 語法、shellcheck（若裝）、profile 欄位、models.lock、CRLF
+halopoint doctor       # 需在 Halo 主機（SSH: halopoint）
+halopoint smoke        # 需服務已啟動
+halopoint bench        # 需服務已啟動
+```
+
+- 沒有本次變更的最新驗證證據，不得聲稱工作已完成、已修正或已通過。
+- 記錄實際指令、exit code、通過／失敗數量或觀察結果、image tag、模型 digest、
+  以及尚未驗證的範圍。
+- 診斷時需閱讀完整失敗輸出。
+- 壓力、長時間或會影響正在運行的服務的驗證，執行前必須詢問。
+
+## 專案特定備註
+
+- 平台：Linux（Ubuntu 26.04）+ Docker；腳本一律 bash。
+- 主機：`halopoint`（`192.168.23.217`，使用者 `eye`），以 SSH 金鑰登入。
+- 模型在 nvme0（`/mnt/m88/halopoint_models`，冷資料），快取在 nvme1（`~/docker-stacks`）。
+- `/mnt/m88/ai_models` 屬於 LM Studio，**不改動、不刪除**；只可作一次性唯讀複製來源。
+- Gufo 沒有認證：port 只綁 `HOST_LAN_IP`，不可改 0.0.0.0。
+- 目前 GTT 為 100 GiB、BIOS UMA 2 GiB；使用者決定暫不調整。
+- 專案不做開機常駐；不要新增 systemd unit 或 `unless-stopped`，除非使用者明確要求。
