@@ -46,8 +46,10 @@ halopoint smoke
 
 | 指令 | 說明 |
 |---|---|
-'| `halopoint up` | **整組啟動**：兩條 Gufo + LiteLLM（含 `/ready`、`/health` 等待） |
-| `halopoint down` | **整組停止**：LiteLLM + 兩條 Gufo（保留 pgdata） |
+'| `halopoint service up` | **整組啟動**：兩條 Gufo + LiteLLM（含 `/ready`、`/health` 等待） |
+| `halopoint service down` | **整組停止**：LiteLLM + 兩條 Gufo（保留 pgdata） |
+| `halopoint service status` | 整組狀態：profile、LiteLLM、後端、記憶體 |
+| `halopoint service restart` | down → up |
 | `halopoint list` | 列出 profile 與執行狀態 |'
 | `halopoint use <profile>` | 啟動並等到 `/ready`（互斥，會先停其他 profile） |
 | `halopoint stop [profile]` | 停止 |

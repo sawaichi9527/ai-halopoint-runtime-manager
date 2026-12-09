@@ -31,8 +31,10 @@ usage() {
 halopoint — AMD Halo 單機 AI 服務管理
 
   halopoint list                     列出 profile（含執行狀態）
-  halopoint up                       整組啟動（gufo-35b + gufo-27b + LiteLLM）
-  halopoint down                     整組停止（LiteLLM + 兩條 Gufo）
+  halopoint service up               整組啟動（gufo-35b + gufo-27b + LiteLLM）
+  halopoint service down             整組停止（LiteLLM + 兩條 Gufo）
+  halopoint service status           整組狀態（profile + LiteLLM + 記憶體）
+  halopoint service restart          down → up
   halopoint use <profile>            啟動並等到 /ready（互斥）
   halopoint start <profile>          use 的別名
   halopoint stop [profile]           停止（預設 state/last-profile）
@@ -184,34 +186,57 @@ case "${cmd}" in
     hp_print_endpoint
     ;;
 
-  up)
+  service)
+    sub="${1:-status}"
     hp_load_host_env
     hp_require_docker
-    echo "=== 1/3 後端 Gufo ==="
-    "${BIN_DIR}/halopoint" use gufo-35b
-    "${BIN_DIR}/halopoint" use gufo-27b
-    echo "=== 2/3 LiteLLM 入口 ==="
-    "${HP_SCRIPTS_DIR}/hp-litellm.sh" start
-    echo "=== 3/3 總結 ==="
-    "${BIN_DIR}/halopoint" list
-    echo
-    "${HP_SCRIPTS_DIR}/hp-litellm.sh" status
+    case "${sub}" in
+      up)
+        echo "=== 1/3 後端 Gufo ==="
+        "${BIN_DIR}/halopoint" use gufo-35b
+        "${BIN_DIR}/halopoint" use gufo-27b
+        echo "=== 2/3 LiteLLM 入口 ==="
+        "${HP_SCRIPTS_DIR}/hp-litellm.sh" start
+        echo "=== 3/3 總結 ==="
+        "${BIN_DIR}/halopoint" list
+        echo
+        "${HP_SCRIPTS_DIR}/hp-litellm.sh" status
+        ;;
+      down)
+        echo "=== 1/3 停 Gufo（先 27b 再 35b）==="
+        "${BIN_DIR}/halopoint" stop gufo-27b || true
+        "${BIN_DIR}/halopoint" stop gufo-35b || true
+        echo "=== 2/3 停 LiteLLM（保留 pgdata）==="
+        if [[ -f "${STACK_ROOT}/halopoint-litellm/docker-compose.yml" ]]; then
+          "${HP_SCRIPTS_DIR}/hp-litellm.sh" stop || true
+        fi
+        echo "=== 3/3 剩餘容器 ==="
+        docker ps --filter name=halopoint --format '{{.Names}} {{.Status}}' || true
+        echo "（無輸出代表全部已停）"
+        ;;
+      restart)
+        "${BIN_DIR}/halopoint" service down
+        "${BIN_DIR}/halopoint" service up
+        ;;
+      status)
+        "${BIN_DIR}/halopoint" list
+        echo
+        "${HP_SCRIPTS_DIR}/hp-litellm.sh" status
+        echo
+        echo "--- 記憶體 ---"
+        echo "GTT used : $(awk -v b="$(cat /sys/class/drm/card1/device/mem_info_gtt_used)" 'BEGIN{printf "%.1f GiB", b/1073741824}') / $(awk -v b="$(cat /sys/class/drm/card1/device/mem_info_gtt_total)" 'BEGIN{printf "%.0f GiB", b/1073741824}')"
+        echo "MemAvail : $(hp_mem_available_mib) MiB"
+        ;;
+      *)
+        hp_warn "未知子指令: ${sub}"
+        echo "用法: halopoint service up|down|restart|status" >&2
+        exit 2
+        ;;
+    esac
     ;;
 
-  down)
-    hp_load_host_env
-    hp_require_docker
-    echo "=== 1/3 停 Gufo（先 27b 再 35b）==="
-    "${BIN_DIR}/halopoint" stop gufo-27b || true
-    "${BIN_DIR}/halopoint" stop gufo-35b || true
-    echo "=== 2/3 停 LiteLLM（保留 pgdata）==="
-    if [[ -f "${STACK_ROOT}/halopoint-litellm/docker-compose.yml" ]]; then
-      "${HP_SCRIPTS_DIR}/hp-litellm.sh" stop || true
-    fi
-    echo "=== 3/3 剩餘容器 ==="
-    docker ps --filter name=halopoint --format '{{.Names}} {{.Status}}' || true
-    echo "（無輸出代表全部已停）"
-    ;;
+  up)   "${BIN_DIR}/halopoint" service up ;;
+  down) "${BIN_DIR}/halopoint" service down ;;
 
   stop)
     pid="${1:-}"
