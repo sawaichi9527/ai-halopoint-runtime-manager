@@ -63,7 +63,34 @@ case "${cmd}" in
 
   verify)
     [[ -f "${LOCK}" ]] || hp_die "沒有 ${LOCK}（先跑 halopoint models ensure）"
-    ( cd "${MODEL_ROOT}" && sha256sum -c "${LOCK}" )
+    force="${1:-}"
+    cache="${HP_STATE_DIR}/models-verified.cache"
+    mkdir -p "${HP_STATE_DIR}"
+
+    lock_hash="$(sha256sum "${LOCK}" | awk '{print $1}')"
+    listing="$(
+      cd "${MODEL_ROOT}" || exit 1
+      while IFS= read -r line; do
+        [[ "${line}" == \#* ]] && continue
+        [[ -z "${line// }" ]] && continue
+        p="${line#*  }"
+        if [[ -f "${p}" ]]; then
+          printf '%s %s\n' "${p}" "$(stat -c '%s-%Y' "${p}")"
+        else
+          printf '%s MISSING\n' "${p}"
+        fi
+      done < "${LOCK}"
+    )"
+    fp="$(printf '%s\n%s\n' "${lock_hash}" "${listing}" | sha256sum | awk '{print $1}')"
+
+    if [[ "${force}" != "--force" && -f "${cache}" && "$(cat "${cache}")" == "${fp}" ]]; then
+      echo "cached: models.lock 驗證通過（檔案未變；--force 可強制重算）"
+      exit 0
+    fi
+
+    ( cd "${MODEL_ROOT}" && sha256sum -c "${LOCK}" ) || exit 1
+    printf '%s' "${fp}" > "${cache}"
+    echo "verified: ${fp:0:12}（已快取）"
     ;;
 
   import)
