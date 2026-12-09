@@ -81,6 +81,28 @@ halopoint stop
 > 起來時真的不足，先降 architect 的 `CACHE_RAM_BYTES` 到 6 GiB（省 2 GiB），
 > 仍不足再把 GTT 提到 116（`amdgpu.gttsize=118784 ttm.pages_limit=30408704`）。
 
+## 記憶體模型（2026-12-10 實測校正）
+
+上面的表格是**規劃用**的總和，實測後發現必須分成兩本帳：
+
+| 位置 | 內容 | 兩模型實測 |
+|---|---|---|
+| **GTT** | 權重 + mmproj + drafter + 引擎工作緩衝（scratch） | **68.0 GiB**（權重 51.6 + scratch ≈16.4） |
+| **host RAM** | KV（lazy commit）+ `cache-ram` + OS | 隨 prompt 長度成長 |
+
+驗證方式：對 `gufo-27b` 送一個 104,898 token 的 prompt，
+**GTT 完全沒變（68.0 → 68.1 GiB），但 `MemAvailable` 少了 5.3 GiB**。
+也就是 KV 進的是 host 記憶體，不是 GTT（引擎回報 `state_reserved=16 GiB`、
+`state_mapped=0`、`state_outstanding=14 GiB`）。
+
+因此：
+
+* **GTT 預算**只看「權重 + mmproj + drafter + scratch」，
+  `halopoint use` 現在用 `hp_estimate_gpu_mib` 單獨檢查（每人 scratch 約 6 GiB）。
+* **host 預算**看「KV + cache-ram + OS」，
+  對比 `MemAvailable`；shared profile 不足時只警告（KV 尚未 commit）。
+* 舊版把 KV／cache／OS 都加進 GTT 需求，會高估約 40 GiB，已修正。
+
 > Gufo **不支援 KV cache 量化**（沒有 llama.cpp 的 `-ctk/-ctv`），所以 KV 一律以
 > f16 計算：Qwen4 20 KiB/token、Qwen3.8-27B 64 KiB/token。
 > `--cache-ram-bytes` 太小會在啟動時出現 `ram_budget_below_context`：
