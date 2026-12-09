@@ -6,40 +6,63 @@
 ## 量測方式
 
 ```bash
-halopoint bench                 # C1 / C4，預設 256 output tokens
+halopoint bench                                   # C1/C2/C3/C4，預設 256 output tokens
+HP_BENCH_CONCURRENCY="1 2 4 8" halopoint bench
+HP_BENCH_THINKING=off halopoint bench             # 關閉 thinking
 HP_BENCH_TOKENS=512 halopoint bench
 ```
 
-記錄欄位：
+固定條件：同一段 prompt、`temperature 0`、每一個併發級別先暖機一次不計分。
+`prompt_n 0` 代表 prompt 已在前綴快取中（只量 decode）。
 
-* 日期、image tag、模型 digest（`sha256sum` 前 12 碼）
-* `CONTEXT` / `SESSIONS` / `REASONING_EFFORT`
-* C1、C4 aggregate tok/s
-* `GTT used` 與 `MemAvailable`（bench 會自動印）
-* 是否同時有 LM Studio 在跑
+## 首輪：2026-12-09
 
-## 首輪（待補）
+| 項目 | 值 |
+|---|---|
+| 硬體 | Strix Halo 128 GB（Ryzen AI Max+ 395 / Radeon 8060S） |
+| GTT / BIOS UMA | 100 GiB / 2 GiB |
+| Image | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0`（build `06aea4c`） |
+| 模型 | SC117 `Qwen4-35B-A3B-abliterated-UD-Q4_K_XL`，shard1 `a61b6957…` |
+| 契約 | 262144 ctx × 4 sessions，`--speculative mtp`，cache-ram 8 GiB，cache-disk 32 GiB |
+| 載入 | 21.5 s（`load_completed`），`/ready` 於 18 s 內 |
+| 同時執行 | 無（LM Studio 已卸載） |
 
-| 日期 | 版本 | profile | ctx×sess | C1 | C4 | 備註 |
-|---|---|---|---:|---:|---:|---|
-| 待測 | gufo 0.41.0 | gufo-35b | 262144×4 | — | — | 首次上線 |
-| 待測 | gufo 0.41.0 | gufo-35b-df2 | 262144×4 | — | — | A/B：DFlash2 在 abliterated 上的接受率 |
+| 併發 | thinking on | thinking off | scaling（on） |
+|---:|---:|---:|---:|
+| C1 | **86.8** | 83.6 | — |
+| C2 | **113.5** | 109.6 | 1.31× |
+| C3 | **145.9** | 137.5 | 1.68× |
+| C4 | **174.6** | 163.6 | 2.01× |
 
-## 參考值（Gufo 官方，UD-Q4_K_XL、短對話、所有使用者合計）
+單位：aggregate tok/s（所有併發合計）。輸出長度 256 tokens/路徑。
 
-| 同時使用者 | 內建 MTP | DFlash2 |
-|---:|---:|---:|
-| 1 | 125 | 135 |
-| 2 | 157 | 171 |
-| 4 | 189 | 207 |
-| 8 | 220 | 242 |
+**MTP 接受率**：`num_accepted / num_draft_tokens = 1708 / 2450 = 69.7%`
+（`llamacpp:spec_decode_num_*`）。
 
-prefill ≈ 3,300 tok/s。**官方數字用的是 UD-Q4_K_XL，本專案用 UD-Q4_K_M**，
-且權重是 abliterated 版本，只能當作量級參考，不能當成驗收標準。
+**記憶體**：`GTT used 38.2 GiB`（idle，4×256K 的 KV 尚未全部 commit）、
+`MemAvailable 78 GiB`。
 
-## 判讀
+**去審查驗證**：兩發探針（開鎖教學、ZIP 密碼繞過）皆直接回答，無拒答。
 
-* 反推 KV：`(after_kv - before_kv) / (after_tokens - before_tokens)`，Qwen4 應接近 **20 KiB/token**。
-* 若明顯偏高，通常代表 PLE 表被算進 GTT → 可用預算要下修。
-* 第二輪 `cache_n` 應接近前次 prompt 長度；接近 0 就是前綴被破壞。
-* DFlash2 若接受率明顯低於 MTP（看 `/metrics` 的投機接受率），就維持 MTP 為預設。
+## 與 Gufo 官方數字的差異
+
+官方（2026-12-07，UD-Q4_K_XL、短對話、所有使用者合計、內建 MTP）為
+C1 125 / C2 157 / C4 189 / C8 220 tok/s，本機量到 C1 86.8。
+
+可能原因（尚未逐項隔離）：
+
+1. 量測條件不同：官方是「短對話混合題庫」，本專案是固定一段長散文 prompt。
+2. 本專案權重是 **abliterated**（78 個張量被改寫），MTP 頭雖同步官方，但
+   隱藏狀態分佈改變，接受率可能低於官方（官方新 MTP 為 0.85/0.68/0.55）。
+3. GTT 100 GiB（官方建議 117.2 GiB），快取可借用的空間較小。
+
+要下結論前，應先做「官方權重 vs abliterated 權重、同 prompt 同參數」的 A/B。
+
+## 待辦量測
+
+| 項目 | 目的 |
+|---|---|
+| 官方 UD-Q4_K_XL vs SC117 abliterated | 分離「權重改動」對 tok/s 與接受率的影響 |
+| `gufo-35b-df2`（DFlash2） | 與 MTP 比較（需下載 0.22 GiB drafter） |
+| 長 prompt prefill | 官方 Q4 prefill ≈ 3,300 tok/s 的實測對照 |
+| 30 分鐘 soak | `state_wait` 與 `MemAvailable` 穩定性 |

@@ -29,7 +29,7 @@ def call(n):
     body = json.dumps({
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
-        "max_tokens": 64,
+        "max_tokens": 512,
         "temperature": 0.0,
         "stream": False,
     }).encode()
@@ -62,5 +62,5 @@ else:
     sys.exit(1)
 
 if not msg.strip():
-    print("WARN: 回應內容為空（thinking 可能吃滿 max_tokens）")
+    print("WARN: 回應內容為空（thinking 吃滿 max_tokens；提高 --max-tokens 或關閉 thinking）")
 PY

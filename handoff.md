@@ -2,47 +2,57 @@
 
 ## Current status
 
-2026-12-09：repo 骨架、CLI、profile、文件與靜態檢查已建立；模型 shard1 於主機
-背景下載中（`/mnt/m88/halopoint_models/.../shard1.gguf.part`）。尚未第一次啟動容器。
+2026-12-09：**`gufo-35b` 已在 Strix Halo 上線並驗證**（`http://192.168.23.217:1235/v1`，
+model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 LiteLLM fallback 屬 Phase 2。
 
 ## Completed
 
-- SSH 金鑰 `~/.ssh/id_ed25519_halopoint` 已裝入 `halopoint`（192.168.23.217）的
-  `authorized_keys`，`~/.ssh/config` 已有 `Host halopoint`。
-- 主機盤點：Ubuntu 26.04.1、kernel 7.0.0-48、firmware 20260319、docker 29.10.1、
-  compose v5.8.1、GTT 100 GiB、VRAM 2 GiB、eye ∈ video/render/docker。
-- 建立 `bin/halopoint`、`scripts/hp-*`、`runtimes.d/*.conf`、`config/*.example`、
-  `models.lock`、`docs/*`、`tests/lint.sh`、`README.md`、`AGENTS.md`。
-- 主機目錄：`/mnt/m88/halopoint_models/qwen4-35b-a3b-ablit/`（shard2 與 mmproj 已
-  以 reflink 複製，sha256 與 HF 一致）。
+- SSH 金鑰 `~/.ssh/id_ed25519_halopoint` 已裝入 `halopoint`（192.168.23.217），
+  `~/.ssh/config` 有 `Host halopoint`。
+- repo 於 `~/workspace/ai-halopoint-runtime-manager`（Forgejo `origin` + GitHub `github`），
+  `~/bin/halopoint` symlink 完成。
+- 模型改為 **SC117 UD-Q4_K_XL**（`a61b6957…`，含 2026-12-07 MTP；shard2 與 Q4_K_M 共用）。
+  原因：Gufo 的 Qwen4 provider 只接受 expert 張量 Q4_K/Q5_K/Q6_K/Q5_1/Q8_0，
+  UD-Q4_K_M 有 16 個 `IQ4_XS` 會被拒絕。
+- `halopoint use gufo-35b` → `/ready` 18 秒、`load_completed` 21.5 秒。
+- `halopoint smoke`：PASS，第二次 `cache_n=51`。
+- `halopoint bench`：C1 86.8 / C2 113.5 / C3 145.9 / C4 174.6 aggregate tok/s
+  （thinking off：83.6 / 109.6 / 137.5 / 163.6）。
+- MTP 接受率 69.7%（1708/2450）。
+- 去審查驗證：兩發探針皆未拒答。
+- 修正三個實作問題：容器指令需以 `gufo` 開頭、`--max-pending/--stall-timeout-ms`
+  屬 `llm` 層級、readiness 必須探測 `HOST_LAN_IP` 而非 `127.0.0.1`。
 
 ## In progress
 
-- shard1 重新下載（整合 2026-12-07 MTP），目標 sha256
-  `93808e18f16e4b34ed3a40d016f1eaa4464e520ccc4b247cba1d842d71137f4a`。
+- 無。
 
 ## Next actions
 
-1. 下載完成後 `sha256sum` 比對、改名（去掉 `.part`），`halopoint models verify`。
-2. `halopoint doctor` 全綠。
-3. `halopoint use gufo-35b` → `/ready` 200。
-4. `halopoint smoke` 兩次，確認第二次 `cache_n > 0`。
-5. `halopoint bench`（mtp），再切 `gufo-35b-df2` 做 A/B（需先下載 drafter）。
-6. 把數字寫進 `docs/BENCHMARKS.md`，更新本檔。
+1. （可選）下載 DFlash2 drafter 0.22 GiB，跑 `gufo-35b-df2` 與 MTP 的 A/B。
+2. 官方權重 vs abliterated 權重的 A/B（分離權重改動對 tok/s 的影響）。
+3. Phase 2：`gufo-27b`（Qwen3.8-27B 1×256K）、LiteLLM、fallback 鏈
+   `gufo-35b → aeon → LMStudio → BBU`，詳見 `docs/FALLBACK_PLAN.md`。
+4. GTT 調到 112 GiB（或 116 GiB）以容納兩模型常駐（需手動改 GRUB）。
+5. 決定是否刪除 `UD-Q4_K_M` 那組舊檔（Gufo 用不到；LM Studio 有自己的一份）。
 
 ## Validation evidence
 
-- Command: `ssh halopoint 'sha256sum …'`（LM Studio 來源檔）
-- Executed at: 2026-12-09 18:35 (+08)
+- Command: `halopoint models verify`
+- Executed at: 2026-12-09 20:20 (+08)
 - Exit code: 0
-- Result: shard1 `2289d497…`（舊 MTP）、shard2 `419b9385…`、mmproj `db3ccef7…`
-- Passed / Failed / Skipped: shard2/mmproj 通過；shard1 需重下
-- Test environment: Ubuntu 26.04.1 / kernel 7.0.0-48 / docker 29.10.1
-- Model: Qwen4-35B-A3B abliterated UD-Q4_K_M（SC117）
-- Remaining unverified scope: 服務啟動、前綴快取、吞吐量測
+- Result: shard1 `a61b6957…`、shard2 `419b9385…`、mmproj `db3ccef7…` 全部 OK
+- Command: `halopoint use gufo-35b` → `halopoint smoke` → `halopoint bench`
+- Exit code: 0
+- Result: `/ready` 18 s；`cache_n=51`；C1–C4 見上；GTT used 38.2 GiB；MTP 69.7%
+- Test environment: Ubuntu 26.04.1 / kernel 7.0.0-48 / docker 29.10.1 / compose 5.8.1
+- Model: SC117 Qwen4-35B-A3B abliterated UD-Q4_K_XL（blk.40 = 2026-12-07 MTP）
+- Remaining unverified scope: DFlash2 A/B、prefill 實測、soak、雙模型常駐、fallback 鏈
 
 ## Known issues
 
 - GTT 100 GiB、BIOS UMA 2 GiB：使用者決定暫不調整（單模型足夠）。
-- DFlash2 drafter 尚未下載，`gufo-35b-df2` 目前無法啟動。
-- LM Studio 在 `:1234`；要跑滿血 Gufo 前需先 unload 模型。
+- `--cache-ram-bytes` 低於 8 GiB 時啟動會出現 `ram_budget_below_context`
+  （256K context 實測需要約 6.7 GiB）。
+- K=1 實測 86.8 tok/s 低於官方 125；原因尚未隔離（見 `docs/BENCHMARKS.md`）。
+- `halopoint restart` 會先 `down` 再 `use`，期間服務中斷約 30 秒。
