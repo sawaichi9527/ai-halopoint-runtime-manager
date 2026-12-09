@@ -21,3 +21,9 @@ db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e  qwen4-35b-a3b-
 # DFlash2 drafter（gufo-35b-df2 使用）
 # 來源：gufo-org/Qwen4-35B-A3B-DFlash2-GGUF @ main（2026-12-07）
 a03cca1d7211e663fd032689fe8c128c7d7e8cb47f19632747875fa75cee0cac  qwen4-35b-a3b-ablit/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf
+
+# A/B 對照：unsloth 官方 UD-Q4_K_XL（未去審查）
+# shard2 與 mmproj 與 abliterated 版位元組相同，共用同一份 reflink 副本
+df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6  qwen4-35b-a3b-stock/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4  qwen4-35b-a3b-stock/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf
+db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e  qwen4-35b-a3b-stock/mmproj-BF16.gguf
