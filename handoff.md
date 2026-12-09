@@ -89,7 +89,16 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
 - Model: SC117 Qwen4-35B-A3B abliterated UD-Q4_K_XL（blk.40 = 2026-12-07 MTP）
 - Remaining unverified scope: DFlash2 A/B、prefill 實測、soak、雙模型常駐、fallback 鏈
 
-'## 備案（未實作）
+''## 開機／關機（方案 A：手動，2026-12-10 決定）
+
+- 使用者選擇**不做** systemd／cron 自動化，改用整組指令：
+  `halopoint service up`（開機後）／`halopoint service down`（關機前）。
+- 另有 `halopoint service status`、`halopoint service restart`。
+- `service up` 順序：gufo-35b → gufo-27b → LiteLLM（等 `/ready` 與 `/health` 填滿）。
+- `service down` 順序：LiteLLM → gufo-27b → gufo-35b（保留 pgdata）。
+- 已做完整 down → up 回歸測試：全部容器移除後可完整恢復。
+
+## 備案（未實作）'
 
 - `gufo-35b-deep`：LiteLLM 別名，`litellm_params.extra_body.reasoning_effort=high`，
   給不方便帶自訂欄位的 agent 用。目前判定不需要（客戶端可直接送 `reasoning_effort`），
