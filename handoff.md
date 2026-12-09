@@ -89,7 +89,15 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
 - Model: SC117 Qwen4-35B-A3B abliterated UD-Q4_K_XL（blk.40 = 2026-12-07 MTP）
 - Remaining unverified scope: DFlash2 A/B、prefill 實測、soak、雙模型常駐、fallback 鏈
 
-## Known issues
+'## 備案（未實作）
+
+- `gufo-35b-deep`：LiteLLM 別名，`litellm_params.extra_body.reasoning_effort=high`，
+  給不方便帶自訂欄位的 agent 用。目前判定不需要（客戶端可直接送 `reasoning_effort`），
+  需要時再加，`halopoint litellm restart` 即可生效。
+- `/usr/local/bin/halopoint` symlink：讓非互動 SSH／cron 不必 `bash -lc`。
+  依使用者決定與 gb10 一致，暫不建立。
+
+## Known issues'
 
 - GTT 100 GiB、BIOS UMA 2 GiB：使用者決定暫不調整（單模型足夠）。
 - `--cache-ram-bytes` 低於 8 GiB 時啟動會出現 `ram_budget_below_context`
