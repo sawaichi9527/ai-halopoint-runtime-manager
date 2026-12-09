@@ -141,9 +141,12 @@ case "${cmd}" in
       sleep 1
     done
 
-    # 目標容器已在執行（含載入中）→ 等它就緒即可，不要重建
-    if [[ "$(hp_container_state)" == "running" ]]; then
-      hp_info "容器已在執行，等待就緒 …"
+    # 目標容器已在執行，但設定沒變 → 只等就緒
+    old_compose="$(cat "${HP_COMPOSE_FILE}" 2>/dev/null || true)"
+    hp_render_compose
+    new_compose="$(cat "${HP_COMPOSE_FILE}" 2>/dev/null || true)"
+    if [[ "$(hp_container_state)" == "running" && "${old_compose}" == "${new_compose}" ]]; then
+      hp_info "容器已在執行且設定未變，等待就緒 …"
       hp_wait_ready "${HALOPOINT_READY_TIMEOUT:-1800}" || hp_die "服務未就緒"
       hp_info "READY"
       hp_print_endpoint
@@ -151,12 +154,11 @@ case "${cmd}" in
       exit 0
     fi
 
-    if hp_port_listening "${PORT}"; then
+    if hp_port_listening "${PORT}" && [[ "$(hp_container_state)" != "running" ]]; then
       hp_die "port ${PORT} 已被其他行程佔用（ss -ltn | grep :${PORT}）"
     fi
 
     # --- render & up ------------------------------------------------
-    hp_render_compose
     hp_write_env_file
     echo "${HP_PROFILE_ID}" > "${HP_STATE_DIR}/last-profile"
 
