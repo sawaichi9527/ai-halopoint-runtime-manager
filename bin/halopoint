@@ -451,7 +451,9 @@ EOF
         hp_load_profile "${pid}"
         purge="${3:-}"
         [[ -d "${HP_CACHE_DIR}" ]] || { hp_info "沒有快取目錄：${HP_CACHE_DIR}"; exit 0; }
-        "${BIN_DIR}/halopoint" stop "${HP_PROFILE_ID}" >/dev/null 2>&1 || true
+        was_running=0
+        [[ "$(hp_container_state)" == "running" ]] && was_running=1
+        [[ "${was_running}" == "1" ]] && "${BIN_DIR}/halopoint" stop "${HP_PROFILE_ID}" >/dev/null 2>&1 || true
         if [[ "${purge}" == "--purge" ]]; then
           rm -rf "${HP_CACHE_DIR}"
           hp_info "已刪除 ${HP_CACHE_DIR}"
@@ -460,7 +462,11 @@ EOF
           mv "${HP_CACHE_DIR}" "${bak}"
           hp_info "已移到 ${bak}（確認無誤後可 rm -rf 釋放空間）"
         fi
-        "${BIN_DIR}/halopoint" use "${HP_PROFILE_ID}" | tail -3
+        if [[ "${was_running}" == "1" ]]; then
+          "${BIN_DIR}/halopoint" use "${HP_PROFILE_ID}" | tail -3
+        else
+          hp_info "未啟動（原本就沒在跑），僅清理快取"
+        fi
         ;;
       *)
         hp_warn "未知子指令: ${sub}"
