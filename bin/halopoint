@@ -54,7 +54,8 @@ halopoint — AMD Halo 單機 AI 服務管理
   halopoint c1-matrix [profile]      多 prompt 的 C1 矩陣（看 prompt 形狀的影響）
   halopoint prefill [profile]        長 prompt prefill 實測（cache_prompt=false）
   halopoint soak [profile]           壓力浸泡（預設 30 分鐘、C=4）
-  halopoint quality [profile] [efforts]  同題組比較 reasoning effort（預設 low high）
+'  halopoint quality [profile] [efforts]  同題組比較 reasoning effort（預設 low high）
+  halopoint capabilities [profile]   驗證工具呼叫／vision／JSON 輸出'
   halopoint render [profile]         只重建 compose/.env（不啟動）
 
 環境變數：
