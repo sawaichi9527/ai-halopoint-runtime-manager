@@ -242,7 +242,7 @@ services:
         max-size: "50m"
         max-file: "3"
     command: >
-      serve --host 0.0.0.0 --port 8080
+      gufo serve --host 0.0.0.0 --port 8080
       --max-connections ${MAX_CONNECTIONS:-64} --max-pending ${MAX_PENDING:-24}
       --stall-timeout-ms ${STALL_TIMEOUT_MS:-120000}
       llm
