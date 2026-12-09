@@ -32,3 +32,4 @@ db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e  qwen4-35b-a3b-
 # Gufo 的 27B probe 只檢查 architecture 與 embedding_length，不限制量化型別
 ebbc66b45cf36bf47dc052d560337ff047a8b4eef851c8919d83d623703b6aa4  qwen38-27b/Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf
 c9a09064683620bea3d3bfed5d4462e1a97a7d2fff7e5045d6862a0a85eeb5b5  qwen38-27b/mmproj-model-bf16.gguf
+1a25c56858e1ebe93f2718ac1d49d1151f9323325c1bbfd6209370f4db131ebd  qwen38-27b/Qwen3.8-27B-DFlash2-Q4_K_M.gguf
