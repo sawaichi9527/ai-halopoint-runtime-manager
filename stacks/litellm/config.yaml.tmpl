@@ -4,9 +4,9 @@
 # 後端（依 fallback 順序）：
 #   gufo-35b  127.0.0.1:1934   （本機 Gufo，worker）
 #   gufo-27b  127.0.0.1:1935   （本機 Gufo，architect）
-#   aeon      192.168.23.215:1235
+#   aeon      192.168.23.215:1234
 #   lmstudio  192.168.23.217:1234
-#   bbu       192.168.23.161:1234
+#   bbu       192.168.23.161:1234（model id 是完整 gguf 路徑）
 #
 # 金鑰一律用 os.environ/*，實際值在 ~/docker-stacks/config/litellm.env（600）
 # =====================================================================
@@ -26,7 +26,7 @@ model_list:
   - model_name: aeon
     litellm_params:
       model: openai/aeon
-      api_base: http://192.168.23.215/v1
+      api_base: http://192.168.23.215:1234/v1
       api_key: os.environ/AEON_API_KEY
 
   - model_name: lmstudio
@@ -37,7 +37,7 @@ model_list:
 
   - model_name: bbu
     litellm_params:
-      model: openai/LFM3-Omni-2B-Abliter8
+      model: openai//home/sqa/ai-plug/models/LFM3-Omni-2B-Abliter8-Q4_K_M.gguf
       api_base: http://192.168.23.161:1234/v1
       api_key: os.environ/BBU_API_KEY
 

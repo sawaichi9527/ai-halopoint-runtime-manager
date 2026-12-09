@@ -13,9 +13,9 @@ clients ──► LiteLLM 192.168.23.217:1235  (API + /ui)
               │
               ├─ gufo-35b   127.0.0.1:1934   本機 Qwen4-35B-A3B（4×256K, MTP）
               ├─ gufo-27b   127.0.0.1:1935   本機 Qwen3.8-27B（1×256K, DFlash2）
-              ├─ aeon       192.168.23.215:1235   GB10 叢集（model id `aeon`）
-              ├─ lmstudio   192.168.23.217:1234   同機 LM Studio（JIT 載入）
-              └─ bbu        192.168.23.161:1234   小算力（LFM3-Omni-2B-Abliter8）
+              ├─ aeon       192.168.23.215:1234   GB10 叢集（model id `aeon`，1M ctx）
+              ├─ lmstudio   192.168.23.217:1234   同機 LM Studio（與 Gufo 互斥）
+              └─ bbu        192.168.23.161:1234   小算力（model id 是完整 gguf 路徑）
 ```
 
 **Gufo 只綁 loopback**，對外只剩 LiteLLM。客戶端的 `base_url` 仍是
@@ -64,9 +64,9 @@ context_window_fallbacks:
 
 | 限制 | 說明 |
 |---|---|
-| LM Studio 同機 | 與 Gufo 共用 GTT；Gufo 還活著時 LM Studio 幾乎載不進模型，真正有效的是 Gufo 掛掉的情境 |
-| aeon 的 model id | 固定 `aeon`；後端跑哪條 lane 由 GB10 叢集決定，不一定是 Qwen4 |
-| BBU 無認證 | llama-server 不理 `Authorization`，`BBU_API_KEY` 只是佔位字串 |
+| LM Studio 同機 | **與 Gufo 互斥**（同一塊 GTT，不可能同時載入）。因此它只是「Gufo 掛掉、且你手動啟動 LM Studio」時的人工備援；Gufo 正常時這一步會立刻連線失敗並跳到下一個 |
+| aeon 的 model id | 固定 `aeon`（`/v1/models` 只回這一筆，1,048,576 ctx）；實際跑哪條 lane 由 GB10 叢集決定 |
+| BBU 的 model id | 它是 llama-server 的完整路徑：`openai//home/sqa/ai-plug/models/LFM3-Omni-2B-Abliter8-Q4_K_M.gguf`；`Authorization` 不驗證，`BBU_API_KEY` 只是佔位 |
 | UI 需要 DB | 沒有 Postgres 時 UI 不能管理 key |
 
 ## 疑難排解
