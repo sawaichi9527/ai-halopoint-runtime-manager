@@ -101,7 +101,28 @@ HP_BENCH_TOKENS=512 halopoint bench
   不匹配（接受率高但「猜得遠、驗得貴」）。
 * **目前預設維持 MTP**（`gufo-35b`）；DFlash2 保留為 `gufo-35b-df2` profile。
 
-## 觀測值（idle）
+## 30 分鐘 soak（C=4，混合 prompt，temperature 0.7）
+
+| 指標 | 值 |
+|---|---|
+| 期間 | 30.1 分鐘 |
+| 請求 | **886（ok=886，errors=0）** |
+| 錯誤碼分佈 | 無 |
+| aggregate | **125.7 tok/s**（226,678 tokens） |
+| 延遲 | p50 **8.01 s**、p95 11.88 s、max 16.02 s |
+| 單請求 | p50 34.6 tok/s、min 17.2、max 73.8 |
+| MemAvailable | 最低 **72,640 MiB**（起始 72,892，漂移 <0.4%） |
+| GTT used | 最高 **38.2 GiB**（全程持平，無成長） |
+
+**結論**
+
+* **零錯誤、零 `device_lost`、無記憶體漂移**：GTT 從第一分鐘到最後一分鐘都是
+  38.2 GiB，磁碟快取與 KV 沒有緩慢吃記憶體的問題。
+* 延遲從第 4 分鐘起穩定在 p50 ≈ 8.0 s，代表排隊行為可預期，不是越跑越慢。
+* **aggregate 125.7 tok/s 低於 bench 的 C4 197.8**，原因不是降頻而是工作負載：
+  bench 讓 4 條請求共用同一段 prompt（前綴全命中、`prompt_n=0`），soak 每條
+  prompt 都不同（`(soak N)` 後綴），每次都要付 prefill 與快取未命中。**這個
+  數字比較接近真實 agent 流量**。
 
 | 指標 | 值 |
 |---|---|
@@ -124,5 +145,5 @@ GTT 100 GiB（官方建議 117.2 GiB）、以及這是 abliterated 權重。
 
 | 項目 | 目的 |
 |---|---|
-| 30 分鐘 soak | `state_wait` 與 `MemAvailable` 穩定性（進行中） |
+
 | 雙模型常駐 | GTT 112/116 GiB 下的實測 |

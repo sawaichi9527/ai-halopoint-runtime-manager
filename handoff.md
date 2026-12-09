@@ -22,6 +22,11 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
   （C4 197.8/197.5 vs 187.6/177.3），DFlash2 接受率較高（67% vs 62.5%）但吞吐較低。
 - 權重 A/B（n=2）：abliterated 與官方 MTP 接受率相同（62.5% vs 62.1%），
   C2–C4 在噪聲內；C1 官方低約 9%（兩次重現）。
+- C1 多 prompt 矩陣（8 段）：abliterated mean 117.1 / 官方 120.8，跨 prompt stdev 24–26
+  → 先前單一 prompt 的 9% 差異是取樣偏差，不是 abliteration 代價。
+- Prefill：3,281 tok/s @3.3K，3,214 @26K，2,833 @105K，2,752 @160K（256K 冷 prompt ≈ 90–95 s）。
+- 30 分鐘 soak（C=4）：886 請求、0 error、aggregate 125.7 tok/s、p50 8.01 s／p95 11.88 s、
+  MemAvailable 最低 72,640 MiB、GTT 全程 38.2 GiB 無漂移。
 - 目前線上：`gufo-35b`（abliterated + MTP）。
 - MTP 接受率 69.7%（1708/2450）。
 - 去審查驗證：兩發探針皆未拒答。
