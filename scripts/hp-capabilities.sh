@@ -35,7 +35,8 @@ URL = base.rstrip("/") + "/chat/completions"
 fails = 0
 
 def call(body):
-    body = dict(body, stream=False, temperature=0)
+    body = dict(body, stream=False, temperature=0,
+                chat_template_kwargs={"enable_thinking": False})
     req = urllib.request.Request(URL, data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     try:
