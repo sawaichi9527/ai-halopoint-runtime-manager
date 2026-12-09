@@ -19,6 +19,31 @@ halopoint smoke                      # 直連 Gufo（127.0.0.1:1934），不經 
 支援的路由：`/v1/chat/completions`、`/v1/responses`、`/v1/messages`（Anthropic 格式）、
 `/v1/completions`、`/tokenize`、`/props`、`/slots`、`/metrics`。
 
+## 思考強度（reasoning effort）
+
+伺服器預設是 **`low`**（求快）。客戶端可在**單一請求**覆寫：
+
+```json
+{
+  "model": "gufo-35b",
+  "messages": [...],
+  "reasoning_effort": "high"
+}
+```
+
+實測（同一個 prompt，經 LiteLLM）：
+
+| 請求 | 輸出 token | reasoning token |
+|---|---:|---:|
+| 不帶欄位（預設 low） | 61 | 48 |
+| `reasoning_effort: high` | 95 | 82 |
+
+⚠️ **不要在同一個對話中途切換**：`reasoning_effort` 是 prompt 的一部分，
+換了就是另一個前綴，該對話的前綴快取會失效（整段重算）。請固定在**角色／會話層級**。
+
+若 agent 不方便帶自訂欄位，另一條路是請我在 LiteLLM 增一個別名
+（例如 `gufo-35b-deep`，在 `litellm_params` 固定 `high`），客戶端只要換 model 名稱。
+
 ## 為什麼只綁 LAN IP
 
 Gufo 沒有認證，且會**忽略** `Authorization` header。因此本專案只把 port 綁在單一
