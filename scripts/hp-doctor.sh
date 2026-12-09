@@ -63,9 +63,9 @@ vram_mib="$(hp_vram_total_mib)"
 if (( gtt_mib > 0 )); then
   info "GTT ${gtt_mib} MiB / VRAM ${vram_mib} MiB"
   if (( gtt_mib < 110000 )); then
-    warn "GTT 低於 110 GiB；單模型足夠，但雙模型常駐會不足（本專案不調，由使用者決定）"
+    warn "GTT 低於 110 GiB；兩模型常駐需要 112 GiB（GRUB 已於 2026-12-09 設定，重開機後生效）"
   else
-    ok "GTT 大小足夠"
+    ok "GTT 大小足夠（兩模型預算約 111.6 GiB）"
   fi
 else
   fail "讀不到 mem_info_gtt_total"
@@ -138,8 +138,10 @@ if hp_host_env_exists; then
     (
       hp_load_profile "${p}"
       if hp_port_listening "${PORT}"; then
-        if curl -sf -m 1 -o /dev/null "${HP_READY_URL}"; then
+        if [[ "$(hp_container_state)" == "running" ]] && curl -sf -m 1 -o /dev/null "${HP_READY_URL}"; then
           ok "${HP_PROFILE_ID}: :${PORT} 已在服務（ready）"
+        elif curl -sf -m 1 -o /dev/null "${HP_READY_URL}"; then
+          warn "${HP_PROFILE_ID}: :${PORT} 目前由其他 profile 服務中（同一時間只允許一條）"
         else
           warn "${HP_PROFILE_ID}: :${PORT} 被其他行程佔用"
         fi
