@@ -429,10 +429,18 @@ EOF
         for p in $(hp_profile_list_ids); do
           (
             hp_load_profile "${p}"
-            c="$(du -sh "${HP_CACHE_DIR}" 2>/dev/null | awk '{print $1}')"; c="${c:--}"
-            n="$(ls -1d "${HP_STACK_DIR}/cache.bak-"* 2>/dev/null | wc -l)"
-            b="$(ls -1d "${HP_STACK_DIR}/cache.bak-"* 2>/dev/null | xargs -r du -sh 2>/dev/null | awk '{print $1}' | paste -sd, -)"
-            printf '%-22s %-10s %s\n' "${HP_PROFILE_ID}" "${c}" "${n}${b:+ ($b)}"
+            c="-"
+            if [[ -d "${HP_CACHE_DIR}" ]]; then
+              c="$(du -sh "${HP_CACHE_DIR}" 2>/dev/null | awk '{print $1}' || true)"
+              c="${c:--}"
+            fi
+            baks="$(ls -1d "${HP_STACK_DIR}"/cache.bak-* 2>/dev/null || true)"
+            n=0; sizes=""
+            if [[ -n "${baks}" ]]; then
+              n="$(printf '%s\n' "${baks}" | grep -c . || true)"
+              sizes="$(printf '%s\n' "${baks}" | while IFS= read -r d; do du -sh "${d}" 2>/dev/null | awk '{print $1}'; done | paste -sd, - || true)"
+            fi
+            printf '%-22s %-10s %s\n' "${HP_PROFILE_ID}" "${c}" "${n}${sizes:+ (${sizes})}"
           )
         done
         ;;
