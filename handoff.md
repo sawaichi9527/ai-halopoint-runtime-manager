@@ -54,13 +54,26 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
 
 - 無。
 
-## Next actions
+'## Phase 2（2026-12-10 完成）
+
+- Gufo 移到 loopback：`gufo-35b` → `127.0.0.1:1934`、`gufo-27b` → `127.0.0.1:1935`
+  （A/B profile 1936 / 1937）。
+- LiteLLM 入口：`192.168.23.217:1235`（API + `/ui`），image
+  `docker.litellm.ai/berriai/litellm@sha256:fa0193a7…`（ghcr 的 tag 缺 node，Prisma 起不來）。
+- Postgres 16（Debian）僅綁 `127.0.0.1:5433`；金鑰在 `~/docker-stacks/config/litellm.env`（600）。
+- fallback 鏈 `gufo-35b/gufo-27b → aeon → lmstudio → bbu`，實測：
+  停 35b → `model=aeon`（3.41 s）；恢復 20 s 後回到 `gufo-35b`（0.30 s）。
+- 錯 key → 401；`/v1/models` 五個別名；`/ui` 307（登入頁）。
+- LM Studio 與 Gufo 互斥，屬人工備援（health 顯示 unhealthy 是預期的）。
+- aeon 在 **192.168.23.215:1234**（不是 1235）；BBU 的 model id 是完整 gguf 路徑。
+
+## Next actions'
 
 1. 維持 MTP 為預設（已由量測確認）；DFlash2 保留為 A/B profile。
 2. 官方權重 vs abliterated 權重的 A/B（分離權重改動對 tok/s 的影響）。
 3. Phase 2：`gufo-27b`（Qwen3.8-27B 1×256K）、LiteLLM、fallback 鏈
    `gufo-35b → aeon → LMStudio → BBU`，詳見 `docs/FALLBACK_PLAN.md`。
-4. GTT 調到 112 GiB（或 116 GiB）以容納兩模型常駐（需手動改 GRUB）。
+4. ~~GTT 調到 112 GiB~~（2026-12-10 已完成並重開機，實測兩模型 GTT 68 GiB）。
 5. 決定是否刪除 `UD-Q4_K_M` 那組舊檔（Gufo 用不到；LM Studio 有自己的一份）。
 
 ## Validation evidence

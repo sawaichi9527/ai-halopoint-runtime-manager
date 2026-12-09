@@ -34,6 +34,19 @@ clients ──► LiteLLM 192.168.23.217:1235  (API + /ui)
 
 `LITELLM_SALT_KEY` 一旦設定就**不要改**——它用來加密 DB 裡的金鑰，換了舊 key 會解不開。
 
+## 本次驗證（2026-12-10）
+
+| 檢查 | 結果 |
+|---|---|
+| `/health` | 200；healthy = `gufo-35b`、`gufo-27b`、`aeon`、`bbu`；unhealthy = `lmstudio`（未啟動，預期） |
+| 錯 key | **401**（0.01 s） |
+| 正確 key + `model=gufo-35b` | 200，`model=gufo-35b`，0.30 s |
+| 正確 key + `model=gufo-27b` | 200，`model=gufo-27b`，0.76 s |
+| `GET /v1/models` | `gufo-35b, gufo-27b, aeon, lmstudio, bbu` |
+| `/ui` | 307（導向登入） |
+| **fallback**：停掉 `gufo-35b` | 同一個請求 → **`model=aeon`**，3.41 s |
+| **恢復**：重啟 `gufo-35b` 後 20 s | 回到 **`model=gufo-35b`**，0.30 s |
+
 ## 指令
 
 ```bash

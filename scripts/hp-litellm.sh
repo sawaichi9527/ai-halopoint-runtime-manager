@@ -150,9 +150,9 @@ print("unhealthy:", [e.get("model") for e in d.get("unhealthy_endpoints",[])])' 
     for u in 127.0.0.1:1934 127.0.0.1:1935; do
       printf '%-16s /ready=%s\n' "${u}" "$(curl -s -o /dev/null -w '%{http_code}' "http://${u}/ready" || echo err)"
     done
-    for u in 192.168.23.215:1234 192.168.23.217:1234 192.168.23.161:1234; do
-      printf '%-22s http=%s\n' "${u}" "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "http://${u}/v1/models" || echo timeout)"
-    done
+    printf '%-22s http=%s\n' "192.168.23.215:1234" "$(curl -s -o /dev/null -m 3 -w '%{http_code}' -H "Authorization: Bearer ${AEON_API_KEY:-}" "http://192.168.23.215:1234/v1/models" || echo timeout)"
+    printf '%-22s http=%s\n' "192.168.23.217:1234" "$(curl -s -o /dev/null -m 3 -w '%{http_code}' -H "Authorization: Bearer ${LM_API_TOKEN:-}" "http://192.168.23.217:1234/v1/models" || echo timeout)"
+    printf '%-22s http=%s\n' "192.168.23.161:1234" "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "http://192.168.23.161:1234/v1/models" || echo timeout)"
     ;;
   logs) docker logs -f --tail 100 "${LITELLM_CONTAINER}" ;;
   test)
@@ -165,6 +165,7 @@ body = json.dumps({
     "model": alias,
     "messages": [{"role": "user", "content": "Reply with the single word: ok"}],
     "max_tokens": 16, "temperature": 0, "stream": False,
+    "chat_template_kwargs": {"enable_thinking": False},
 }).encode()
 
 def call(auth):

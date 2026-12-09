@@ -1,7 +1,9 @@
-# Fallback 計畫（Phase 2）
+# Fallback 計畫（Phase 2，**已實作 2026-12-10**）
 
-Phase 1（現在）：只有 `gufo-35b` 直連，先確認模型與前綴快取正常。
-Phase 2：加入 `gufo-27b`、`litellm` 與下面的 fallback 鏈。
+> 現況：LiteLLM 已在 `192.168.23.217:1235` 運作（Postgres 存 key），
+> Gufo 移到 `127.0.0.1:1934`（35b）與 `1935`（27b）。
+> 本文件保留設計理由與當時的決策過程；實際設定見 `docs/LITELLM.md`。
+> fallback 已實測：停掉 35b → 請求落到 `aeon`（3.41 s）；恢復後 20 s 內回到主線。
 
 ## 為什麼用 LiteLLM 而不是 Caddy
 
