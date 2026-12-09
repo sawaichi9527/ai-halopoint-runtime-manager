@@ -43,8 +43,46 @@ HP_BENCH_TOKENS=512 halopoint bench
 * **MTP 接受率完全相同**（62.5% vs 62.1%）→ abliteration 改寫 78 個張量
   並沒有破壞內建 MTP 頭，這是最重要的一點。
 * C2–C4 在噪聲內（≤3%）。
-* C1 官方版低約 **9%**，且兩次都重現；但只有一段 prompt，不足以說是通則。
-  要下結論需要多段 prompt 的 C1 矩陣。
+* C1 官方版在**單一 prompt** 上低約 9%（兩次重現），但多 prompt 矩陣顯示這是
+  prompt 形狀造成的，不是權重差異 — 見下一節。
+
+## A/B 一之二：C1 多 prompt 矩陣（8 段不同性質 prompt）
+
+| profile | mean | median | stdev | min | max |
+|---|---:|---:|---:|---:|---:|
+| `gufo-35b`（abliterated） | 117.1 | 125.7 | 26.1 | 79.0 | 154.4 |
+| `gufo-35b-stock`（官方） | 120.8 | 121.9 | 23.9 | 80.6 | 159.7 |
+
+逐題（tok/s）：
+
+| # | 類型 | abliterated | 官方 |
+|---:|---|---:|---:|
+| 1 | prose | 79.0 | 93.8 |
+| 2 | code | 131.2 | 120.7 |
+| 3 | math | 135.8 | 136.7 |
+| 4 | json | 136.1 | 140.1 |
+| 5 | sql | 120.2 | 123.0 |
+| 6 | summary | 79.2 | 80.6 |
+| 7 | reason | 154.4 | 159.7 |
+| 8 | tool | 101.1 | 111.9 |
+
+**結論**：同一 profile 內跨 prompt 的標準差（24–26 tok/s）遠大於兩個 profile
+平均值差（3.7 tok/s）。**「abliterated 的 C1 低 9%」不成立**，先前是單一 prompt
+的取樣偏差。真正影響 C1 的是 prompt 類型（prose/summary 79–94 vs reason 154–160），
+差距接近 2 倍。
+
+## Prefill 實測（abliterated，`cache_prompt:false`）
+
+| prompt_n | 時間 | tok/s |
+|---:|---:|---:|
+| 3,333 | 1.0 s | **3,281** |
+| 26,259 | 8.2 s | 3,214 |
+| 104,910 | 37.0 s | 2,833 |
+| 160,060 | 58.2 s | **2,752** |
+
+與 Gufo 官方「Q4 約 3,300 tok/s」在短 prompt 上幾乎完全吻合；到 160K 時
+下降到 2,752（−16%），是可預期的長上下文衰減。若要 262K 全程式化，這個
+數字可以直接當上限規劃（256K 冷 prompt 約需 90–95 秒）。
 
 ## A/B 二：投機解碼（同一份 abliterated 權重）
 
@@ -86,7 +124,5 @@ GTT 100 GiB（官方建議 117.2 GiB）、以及這是 abliterated 權重。
 
 | 項目 | 目的 |
 |---|---|
-| 多段 prompt 的 C1 矩陣 | 確認官方 vs abliterated 的 C1 差異是否通則 |
-| 長 prompt prefill | 對照官方 prefill ≈ 3,300 tok/s |
-| 30 分鐘 soak | `state_wait` 與 `MemAvailable` 穩定性 |
+| 30 分鐘 soak | `state_wait` 與 `MemAvailable` 穩定性（進行中） |
 | 雙模型常駐 | GTT 112/116 GiB 下的實測 |
