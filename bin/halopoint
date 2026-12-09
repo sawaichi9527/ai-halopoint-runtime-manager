@@ -48,6 +48,7 @@ halopoint — AMD Halo 單機 AI 服務管理
   halopoint c1-matrix [profile]      多 prompt 的 C1 矩陣（看 prompt 形狀的影響）
   halopoint prefill [profile]        長 prompt prefill 實測（cache_prompt=false）
   halopoint soak [profile]           壓力浸泡（預設 30 分鐘、C=4）
+  halopoint quality [profile] [efforts]  同題組比較 reasoning effort（預設 low high）
   halopoint render [profile]         只重建 compose/.env（不啟動）
 
 環境變數：
@@ -301,6 +302,16 @@ EOF
     [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
     hp_load_profile "${pid}"
     "${HP_SCRIPTS_DIR}/hp-soak.sh" "${HP_PROFILE_ID}"
+    ;;
+
+  quality)
+    pid="${1:-}"
+    hp_load_host_env
+    [[ -n "${pid}" ]] || pid="$(cat "${HP_STATE_DIR}/last-profile" 2>/dev/null || true)"
+    [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    shift || true
+    hp_load_profile "${pid}"
+    "${HP_SCRIPTS_DIR}/hp-quality.sh" "${HP_PROFILE_ID}" "${@:-low high}"
     ;;
 
   doctor)
