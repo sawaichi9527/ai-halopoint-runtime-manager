@@ -27,3 +27,8 @@ a03cca1d7211e663fd032689fe8c128c7d7e8cb47f19632747875fa75cee0cac  qwen4-35b-a3b-
 df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6  qwen4-35b-a3b-stock/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4  qwen4-35b-a3b-stock/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf
 db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e  qwen4-35b-a3b-stock/mmproj-BF16.gguf
+
+# Qwen3.8-27B abliterated（huihui-ai，gufo-27b）
+# Gufo 的 27B probe 只檢查 architecture 與 embedding_length，不限制量化型別
+ebbc66b45cf36bf47dc052d560337ff047a8b4eef851c8919d83d623703b6aa4  qwen38-27b/Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf
+c9a09064683620bea3d3bfed5d4462e1a97a7d2fff7e5045d6862a0a85eeb5b5  qwen38-27b/mmproj-model-bf16.gguf
