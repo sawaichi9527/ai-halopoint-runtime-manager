@@ -15,6 +15,10 @@ Gorgon Halo 192 GB）上部署與管理 OpenAI 相容 AI 服務。
 ## OpenCode 工作規則
 
 - 修改任何專案檔案前，先讀取本檔與 `handoff.md`。
+- **使用者回報故障時，先讀 `docs/AI_TROUBLESHOOTING.md`**，照它的分診流程處理；
+  不要憑印象下指令。修完把「症狀／原因／處置／驗證」寫回 `handoff.md`。
+- 使用者日常只會用 `halopoint service up/down/status` 與單一服務的
+  `start/restart/stop/status`；其餘指令是給 agent 用的，不要要求使用者記。
 - 變更保持小而可審閱，且必須與本次要求直接相關。
 - 破壞性或不可逆操作前，先列出預計變更的檔案並取得確認。
 - **不得存放密碼、API key、token、私鑰或內部憑證**；主機設定只存在

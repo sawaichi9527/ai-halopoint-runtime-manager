@@ -194,3 +194,8 @@ if (( FAILS > 0 )); then
   exit 1
 fi
 echo "結果: 全部通過（WARN 請自行判斷）"
+
+echo
+echo "有問題請把上面輸出貼給 AI，並請它讀："
+echo "  docs/AI_TROUBLESHOOTING.md   （分診與修復 runbook）"
+echo "使用者只需要：halopoint service up / down / status"

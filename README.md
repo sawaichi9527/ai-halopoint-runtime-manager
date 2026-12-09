@@ -42,6 +42,14 @@ halopoint smoke
 服務位置：`http://<HOST_LAN_IP>:1235/v1`，model id `gufo-35b`。
 詳見 [docs/CLIENTS.md](docs/CLIENTS.md)。
 
+## 給使用者（只需要這些）
+
+`halopoint service up` / `down` / `status`，以及單一服務的
+`start` / `restart` / `stop` / `status`。詳見 [docs/USER_QUICKSTART.md](docs/USER_QUICKSTART.md)。
+
+**出問題不要自己修**：把 `halopoint service status` 的輸出貼給 AI，它會讀
+[docs/AI_TROUBLESHOOTING.md](docs/AI_TROUBLESHOOTING.md) 處理。
+
 ## 指令
 
 | 指令 | 說明 |
@@ -103,6 +111,8 @@ halopoint smoke
 * [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — 量測紀錄
 * [docs/FALLBACK_PLAN.md](docs/FALLBACK_PLAN.md) — Phase 2 設計與 fallback 概念
 * [docs/LITELLM.md](docs/LITELLM.md) — LiteLLM 入口層：金鑰、UI、資料庫、疑難排解
+* [docs/USER_QUICKSTART.md](docs/USER_QUICKSTART.md) — 使用者快速卡（四個指令）
+* [docs/AI_TROUBLESHOOTING.md](docs/AI_TROUBLESHOOTING.md) — **AI 用**的問題排除 runbook
 * [docs/MODEL_SWAP.md](docs/MODEL_SWAP.md) — 換模型版本：check / update / rollback
 
 ## 驗證
