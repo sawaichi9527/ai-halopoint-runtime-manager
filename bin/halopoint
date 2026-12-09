@@ -46,6 +46,7 @@ halopoint — AMD Halo 單機 AI 服務管理
   halopoint doctor                   完整健康檢查
   halopoint litellm start|stop|status|logs|test   LiteLLM 入口層（Phase 2）
   halopoint models list|verify|ensure|import|download
+  halopoint models check|update|rollback <profile>   換模型版本並同步 lock/服務
   halopoint version                 版本、repo 路徑、執行中的容器
   halopoint where                   目前使用的 repo / 設定 / profile
   halopoint bench [profile]          C1–C4 吞吐 + KV/token 反推
@@ -405,8 +406,16 @@ EOF
 
   models)
     hp_load_host_env
-    shift_args=("$@")
-    "${HP_SCRIPTS_DIR}/hp-models.sh" "${shift_args[@]:-list}"
+    sub="${1:-list}"
+    case "${sub}" in
+      check|update|rollback)
+        shift || true
+        "${HP_SCRIPTS_DIR}/hp-model-swap.sh" "${sub}" "${1:-${HP_DEFAULT_PROFILE}}"
+        ;;
+      *)
+        "${HP_SCRIPTS_DIR}/hp-models.sh" "${@:-list}"
+        ;;
+    esac
     ;;
 
   render)
