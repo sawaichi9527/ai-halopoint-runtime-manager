@@ -40,6 +40,7 @@ halopoint — AMD Halo 單機 AI 服務管理
   halopoint smoke [profile]          冒煙測試（兩次請求，看 cache_n）
   halopoint env [profile]            印 client 設定（base_url / model id）
   halopoint doctor                   完整健康檢查
+  halopoint litellm start|stop|status|logs|test   LiteLLM 入口層（Phase 2）
   halopoint models list|verify|ensure|import|download
   halopoint version                 版本、repo 路徑、執行中的容器
   halopoint where                   目前使用的 repo / 設定 / profile
@@ -307,10 +308,15 @@ EOF
     "${HP_SCRIPTS_DIR}/hp-doctor.sh"
     ;;
 
+  litellm|proxy)
+    hp_load_host_env
+    "${HP_SCRIPTS_DIR}/hp-litellm.sh" "${@:-status}"
+    ;;
+
   version)
     echo "halopoint  $(git -C "${HP_REPO}" log -1 --format='%h %ad' --date=short 2>/dev/null || echo '(no git)')"
     echo "repo       ${HP_REPO}"
-    echo "entrypoint ${HP_SELF}"
+    echo "entrypoint ${HP_REPO}/bin/halopoint"
     if hp_docker_ok; then
       docker ps --filter name=halopoint --format 'running    {{.Names}} ({{.Image}})'
     fi

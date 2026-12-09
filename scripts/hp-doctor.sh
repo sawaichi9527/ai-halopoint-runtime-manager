@@ -156,8 +156,31 @@ if hp_host_env_exists; then
   fi
   echo
 
+  echo "--- LiteLLM 入口 ---"
+  LITELLM_ENV_F="${STACK_ROOT}/config/litellm.env"
+  if [[ -f "${STACK_ROOT}/halopoint-litellm/docker-compose.yml" ]]; then
+    cs="$(docker inspect -f '{{.State.Status}}' halopoint-litellm 2>/dev/null || echo absent)"
+    ps="$(docker inspect -f '{{.State.Status}}' halopoint-litellm-db 2>/dev/null || echo absent)"
+    if [[ "${cs}" == "running" && "${ps}" == "running" ]]; then
+      key="$(grep -E '^LITELLM_MASTER_KEY=' "${LITELLM_ENV_F}" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"')"
+      code="$(curl -s -o /dev/null -m 4 -w '%{http_code}' -H "Authorization: Bearer ${key}" "http://${HOST_LAN_IP}:1235/health" || true)"
+      if [[ "${code}" == "200" ]]; then
+        ok "litellm 執行中，/health 200（UI: http://${HOST_LAN_IP}:1235/ui）"
+        models="$(curl -s -m 4 -H "Authorization: Bearer ${key}" "http://${HOST_LAN_IP}:1235/v1/models" | python3 -c 'import json,sys;print(",".join(m["id"] for m in json.load(sys.stdin).get("data",[])))' 2>/dev/null || echo '?')"
+        info "aliases: ${models}"
+      else
+        warn "litellm 執行中但 /health 回 ${code}"
+      fi
+    else
+      warn "litellm=${cs} / postgres=${ps}（halopoint litellm start）"
+    fi
+  else
+    info "尚未部署 LiteLLM（Phase 2）；Gufo 直連埠為 1934/1935"
+  fi
+  echo
+
   echo "--- 網路 / 存取 ---"
-  info "對外綁定: ${HOST_LAN_IP}:<PORT>（Gufo 無認證，請勿綁 0.0.0.0）"
+  info "對外入口: ${HOST_LAN_IP}:1235（LiteLLM，需 Bearer）；Gufo 只綁 127.0.0.1（1934/1935）"
   if [[ -r ~/.ssh/authorized_keys ]] && [[ -s ~/.ssh/authorized_keys ]]; then
     ok "SSH authorized_keys 已有 $(wc -l < ~/.ssh/authorized_keys) 把金鑰"
   else
