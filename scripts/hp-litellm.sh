@@ -131,6 +131,15 @@ case "${cmd}" in
       sleep 2
     done
     [[ "${code}" == "200" ]] || { docker logs --tail 40 "${LITELLM_CONTAINER}" >&2 || true; hp_die "LiteLLM 未就緒（HTTP ${code}）"; }
+
+    # /health 由背景檢查填滿；等它至少列出一個後端，狀態才有意義
+    hp_info "等待健康檢查填滿（最多 90s）…"
+    for _ in $(seq 1 30); do
+      n="$(curl -s -H "Authorization: Bearer ${LITELLM_MASTER_KEY}" "${LITELLM_URL}/health" \
+           | python3 -c 'import json,sys;d=json.load(sys.stdin);print(len(d.get("healthy_endpoints",[]))+len(d.get("unhealthy_endpoints",[])))' 2>/dev/null || echo 0)"
+      [[ "${n:-0}" -gt 0 ]] && break
+      sleep 3
+    done
     hp_info "READY  ${LITELLM_URL}/v1   UI: ${LITELLM_URL}/ui"
     ;;
   stop) compose down ;;
