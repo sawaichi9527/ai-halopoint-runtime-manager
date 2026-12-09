@@ -23,7 +23,7 @@ hp_load_host_env
 
 LITELLM_DIR="${STACK_ROOT}/halopoint-litellm"
 LITELLM_ENV="${STACK_ROOT}/config/litellm.env"
-LITELLM_IMAGE="${HP_LITELLM_IMAGE:-ghcr.io/berriai/litellm:main-v1.23.9}"
+LITELLM_IMAGE="${HP_LITELLM_IMAGE:-docker.litellm.ai/berriai/litellm@sha256:fa0193a7d76e0c23df25d7dc1012724a18e833267242572001a7b470f4e1c982}"
 LITELLM_PORT="${HP_LITELLM_PORT:-1235}"
 LITELLM_CONTAINER="halopoint-litellm"
 PG_CONTAINER="halopoint-litellm-db"
@@ -57,7 +57,7 @@ render() {
 # 由 halopoint 產生 — 請改 ${HP_REPO}/scripts/hp-litellm.sh
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16
     container_name: ${PG_CONTAINER}
     network_mode: host
     command: ["-c", "listen_addresses=127.0.0.1", "-p", "5433"]
