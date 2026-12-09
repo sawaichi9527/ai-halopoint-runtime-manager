@@ -62,23 +62,25 @@ halopoint stop
 | 權重（shard1 23.02 + shard2 10.73） | 33.75 |
 | mmproj | 0.84 |
 | KV（4 × 256K × 20 KiB） | 20.00 |
-| RAM 快取 | 4.00 |
+| RAM 快取（8 GiB，覆蓋完整 256K） | 8.00 |
 | 系統餘裕 | 8.00 |
-| **合計** | **≈ 66.6** |
+| **合計** | **≈ 70.6** |
 | GTT 可用（本機目前） | 100 |
 
 兩模型常駐（worker + architect 1×256K）：
 
 | 項目 | GiB |
 |---|---:|
-| worker（上表） | 58.6 |
-| architect：16.45 + 0.84 + KV 16 + cache 4 | 37.3 |
+| worker（上表） | 62.6 |
+| architect：16.45 + 0.84 + KV 16 + cache 8 | 41.3 |
 | 系統餘裕 | 8.0 |
-| **合計** | **≈ 103.9** |
-| 需要的 GTT | **112**（規劃中，需改 GRUB） |
+| **合計** | **≈ 111.9** |
+| 需要的 GTT | **112 起，建議 116**（規劃中，需改 GRUB） |
 
 > Gufo **不支援 KV cache 量化**（沒有 llama.cpp 的 `-ctk/-ctv`），所以 KV 一律以
 > f16 計算：Qwen4 20 KiB/token、Qwen3.8-27B 64 KiB/token。
+> `--cache-ram-bytes` 太小會在啟動時出現 `ram_budget_below_context`：
+> 256K context 實測需要 **約 6.7 GiB** 的 checkpoint 預算，所以設 8 GiB。
 
 `halopoint use` 會用同一套公式算一次，不足就**拒絕啟動**並列出缺口。
 

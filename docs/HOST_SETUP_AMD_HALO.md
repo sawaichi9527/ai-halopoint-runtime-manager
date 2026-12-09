@@ -60,8 +60,10 @@ sudo reboot
 **兩個參數都要設**：`amdgpu.gttsize` 管 GPU 可映射上限，`ttm.pages_limit` 管 TTM 池。
 
 > 本機目前是 **100 GiB**（`107374182400` bytes），且 cmdline 沒有 `gttsize`。
-> 單模型（約 66.6 GiB）足夠。**兩模型常駐需要 103.9 GiB，因此規劃調到 112 GiB**
-> （`amdgpu.gttsize=114688 ttm.pages_limit=29360128`），由使用者手動改 GRUB。
+> 單模型（約 70.6 GiB）足夠。**兩模型常駐需要 111.9 GiB**，因此規劃調到 112 GiB
+> （`amdgpu.gttsize=114688 ttm.pages_limit=29360128`）；若兩邊 cache 都給 8 GiB，
+> 112 GiB 幾乎沒有餘裕，實測後若不足再提高到 116 GiB
+> （`amdgpu.gttsize=118784 ttm.pages_limit=30408704`）。由使用者手動改 GRUB。
 
 ## 權限
 
