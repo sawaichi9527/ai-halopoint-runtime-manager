@@ -89,7 +89,25 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
 - Model: SC117 Qwen4-35B-A3B abliterated UD-Q4_K_XL（blk.40 = 2026-12-07 MTP）
 - Remaining unverified scope: DFlash2 A/B、prefill 實測、soak、雙模型常駐、fallback 鏈
 
-''''## 文件分工（2026-12-10）
+'''''## 重開機全流程驗證（2026-12-10，實測）
+
+完整走過一輪「關機 → 重開機 → 啟動」，結果全部符合預期：
+
+| 階段 | 結果 |
+|---|---|
+| `halopoint service down` | 4 個容器全移除（另清掉兩個 4 小時前的殘留 A/B 容器） |
+| `systemctl reboot` | SSH 斷線（預期） |
+| 主機回來 | uptime 11 s |
+| 開機後 halopoint 容器數 | **0**（`restart: no` 生效，沒有靜默 fallback） |
+| `halopoint service up` | **71 秒**完成（35b → 27b → LiteLLM） |
+| `service status` | 35b / 27b `running/ready`、litellm + postgres running |
+| `/health` | healthy：gufo-35b、gufo-27b、aeon、bbu（lmstudio 預期 unhealthy） |
+| `smoke gufo-35b` / `gufo-27b` | PASS，cache_n 51 / 81 |
+| `GET /v1/models`（帶 key） | 5 個別名 |
+| 無 key 請求 | **401** |
+| 記憶體 | MemAvailable 43 GiB，GTT 正常 |
+
+## 文件分工（2026-12-10）'
 
 - `docs/USER_QUICKSTART.md`：給使用者，只有 `halopoint service up/down/status`
   與單一服務的 start/restart/stop/status。
