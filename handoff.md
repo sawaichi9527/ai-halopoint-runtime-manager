@@ -18,6 +18,8 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
 - `halopoint smoke`：PASS，第二次 `cache_n=51`。
 - `halopoint bench`：C1 86.8 / C2 113.5 / C3 145.9 / C4 174.6 aggregate tok/s
   （thinking off：83.6 / 109.6 / 137.5 / 163.6）。
+- 投機解碼 A/B：DFlash2 在 C2–C4 勝過 MTP（+23.3% / +9.7% / +4.4%），
+  接受率 62.3% vs 58.8%；C1 幾乎相同。目前執行中的是 `gufo-35b-df2`。
 - MTP 接受率 69.7%（1708/2450）。
 - 去審查驗證：兩發探針皆未拒答。
 - 修正三個實作問題：容器指令需以 `gufo` 開頭、`--max-pending/--stall-timeout-ms`
@@ -29,7 +31,7 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
 
 ## Next actions
 
-1. （可選）下載 DFlash2 drafter 0.22 GiB，跑 `gufo-35b-df2` 與 MTP 的 A/B。
+1. 決定是否把 `qwen4-ablit-df2` 升為預設（數據上較好）。
 2. 官方權重 vs abliterated 權重的 A/B（分離權重改動對 tok/s 的影響）。
 3. Phase 2：`gufo-27b`（Qwen3.8-27B 1×256K）、LiteLLM、fallback 鏈
    `gufo-35b → aeon → LMStudio → BBU`，詳見 `docs/FALLBACK_PLAN.md`。
