@@ -177,6 +177,26 @@ HP_BENCH_TOKENS=512 halopoint bench
 實際佔用遠低於估算的 111.6 GiB，原因是 KV 採 lazy commit。**112 GiB 足以
 讓兩個模型同時常駐**，不需要再提高 GTT。
 
+## reasoning effort 對照（`gufo-35b`，8 題程式化判分）
+
+`halopoint quality gufo-35b low high`，同一組題目、`temperature 0`，只改 `reasoning_effort`。
+
+| effort | 正確率 | 平均延遲 | 輸出 token | reasoning token |
+|---|---:|---:|---:|---:|
+| `low` | **8/8** | 0.63 s | 523 | 163 |
+| `high` | **8/8** | 0.72 s | 673 | 342（2.1×） |
+
+**判讀**
+
+* 這組題目（數學、trace、JSON、SQL 子句、三段論、單位換算、字串反轉、MCQ）**太簡單**，
+  兩個 effort 都全對，無法區分品質差異。
+* `high` 的邊際成本：**+14% 延遲、2.1× reasoning token**。對照它可能帶來的推理深度，
+  這個代價很小，因此維持 `high` 為預設。
+* 若要真的分辨品質，題目必須換成**多步、長上下文、工具呼叫格式**這一類；目前的 harness
+  可以照樣加題（`hp-quality.sh` 的 `TASKS` 清單），判分改成可程式檢查即可。
+* 注意：`reasoning_effort` 是 prompt 的一部分，**量測時逐請求改**會讓前綴快取失效；
+  上面是刻意用逐請求覆寫來做 A/B，正式服務仍固定為 profile 層級。
+
 ## 與官方文件的落差
 
 官方（2026-12-07，UD-Q4_K_XL、短對話、所有使用者合計、內建 MTP）為
