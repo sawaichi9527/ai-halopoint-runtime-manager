@@ -2,7 +2,7 @@
 
 在 **AMD Halo（Strix Halo 128 GB / Gorgon Halo 192 GB）** 單機上部署與管理
 OpenAI 相容 AI 服務。目前引擎是 **Gufo v0.41.0**，模型是 **Qwen4-35B-A3B
-abliterated（UD-Q4_K_M）＋ 2026-12-07 官方 MTP 權重**。
+abliterated（UD-Q4_K_XL）＋ 2026-12-07 官方 MTP 權重**。
 
 概念上是 `ai-gb10-cluster-runtime-manager` 的單機版：同樣「profile 是唯一權威、
 CLI 只是便利層」的分層，但**刻意沒有 cluster**，也**不做開機常駐**——由使用者
@@ -62,7 +62,7 @@ halopoint smoke
 
 | id | 模型 | 投機解碼 | 用途 |
 |---|---|---|---|
-| `gufo-35b` | SC117 UD-Q4_K_M（含 12-07 MTP） | 內建 MTP | 預設 |
+| `gufo-35b` | SC117 UD-Q4_K_XL（含 12-07 MTP） | 內建 MTP | 預設 |
 | `gufo-35b-df2` | 同上 ＋ DFlash2 drafter | DFlash2 | A/B 比較 |
 
 ## 檔案落點

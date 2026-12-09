@@ -4,14 +4,20 @@
 #
 # 來源：SC117/Qwen4-35B-A3B-abliterated-UD-GGUF @ main
 #   shard1 已含 2026-12-07 官方 MTP 權重同步（blk.40.* 30/30）
-#   shard2 是未經改動的 IQ4_NL per-layer n-gram (PLE) 表
+#   shard2 是未經改動的 IQ4_NL per-layer n-gram (PLE) 表，Q4_K_M 與 Q4_K_XL 共用同一顆
+#
+# 為什麼是 UD-Q4_K_XL 而不是 Q4_K_M：
+#   Gufo 的 Qwen4 provider（src/models/qwen4_35b_a3b/probe.cpp）要求 trunk 的
+#   ffn_gate_exps / ffn_up_exps / ffn_down_exps 必須是 Q4_K、Q5_K、Q6_K、Q5_1 或 Q8_0。
+#   Unsloth 的 UD-Q4_K_M 有 16 個 expert 張量是 IQ4_XS → Gufo 會回
+#   "No text provider found for model architecture"。
 #
 # 格式：<sha256>  <path>
 
-93808e18f16e4b34ed3a40d016f1eaa4464e520ccc4b247cba1d842d71137f4a  qwen4-35b-a3b-ablit/UD-Q4_K_M/Qwen4-35B-A3B-abliterated-UD-Q4_K_M-00001-of-00002.gguf
-419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4  qwen4-35b-a3b-ablit/UD-Q4_K_M/Qwen4-35B-A3B-abliterated-UD-Q4_K_M-00002-of-00002.gguf
+a61b69570bf33ed81ba1b6c43e634df5c3c89bcb9ac954b3b2c5f81b2060eb7d  qwen4-35b-a3b-ablit/UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf
+419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4  qwen4-35b-a3b-ablit/UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00002-of-00002.gguf
 db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e  qwen4-35b-a3b-ablit/mmproj-BF16.gguf
 
-# DFlash2 drafter（只有 qwen4-ablit-df2 profile 需要；取得後取消註解）
+# DFlash2 drafter（只有 gufo-35b-df2 profile 需要；取得後取消註解）
 # 來源：gufo-org/Qwen4-35B-A3B-DFlash2-GGUF @ main（2026-12-07）
 # a03cca1d7211e663fd032689fe8c128c7d7e8cb47f19632747875fa75cee0cac  qwen4-35b-a3b-ablit/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf

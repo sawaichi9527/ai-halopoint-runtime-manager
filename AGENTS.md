@@ -6,7 +6,7 @@
 Gorgon Halo 192 GB）上部署與管理 OpenAI 相容 AI 服務。
 
 - 目標使用者：專案維護者本人與小型協作團隊（區網）。
-- 目前引擎：Gufo v0.41.0；模型：Qwen4-35B-A3B abliterated UD-Q4_K_M（含 2026-12-07 MTP）。
+- 目前引擎：Gufo v0.41.0；模型：Qwen4-35B-A3B abliterated UD-Q4_K_XL（含 2026-12-07 MTP）。
 - OpenCode 的角色：撰寫／修改 CLI、profile、文件，並在 Halo 主機上驗證。
 - 成功條件：在 Strix Halo 上 `halopoint use gufo-35b` 能拉起服務、
   `http://<HOST_LAN_IP>:1235/v1` 可用、`halopoint smoke` 證明前綴快取有效，
