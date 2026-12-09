@@ -68,16 +68,15 @@ case "${cmd}" in
 
   list)
     hp_load_host_env
-    printf '%-22s %-8s %-10s %-8s %-6s %s\n' PROFILE ENGINE CTX/SESS MODELID STATE
-    local p
+    printf '%-22s %-8s %-6s %-10s %-8s %s\n' PROFILE ENGINE MODE CTX/SESS MODELID STATE
     for p in $(hp_profile_list_ids); do
       (
         hp_load_profile "${p}"
         st="$(hp_container_state)"
         ready="-"
         curl -sf -m 1 -o /dev/null "${HP_READY_URL}" && ready="ready"
-        printf '%-22s %-8s %-10s %-8s %-6s %s\n' \
-          "${HP_PROFILE_ID}" "${ENGINE}" "${SESSIONS}x${CONTEXT}" \
+        printf '%-22s %-8s %-6s %-10s %-8s %s\n' \
+          "${HP_PROFILE_ID}" "${ENGINE}" "${HP_MODE}" "${SESSIONS}x${CONTEXT}" \
           "${SERVED_MODEL_NAME}" "${st}/${ready}"
       )
     done
@@ -122,24 +121,25 @@ case "${cmd}" in
       hp_warn "建議先 unload 模型，否則單路效能可能下降。"
     fi
 
-    # 同一時間只允許一條 profile（單機、綁同一組裝置）。
+    # 同一時間只允許一條 exclusive profile；shared 可與其他 shared 共存。
     # 必須在 port 檢查之前做，否則切換到同 port 的 profile 會誤判為被佔用。
-    for other in $(hp_profile_list_ids); do
-      [[ "${other}" == "${HP_PROFILE_ID}" ]] && continue
-      (
-        hp_load_profile "${other}"
-        if [[ "$(hp_container_state)" == "running" ]]; then
-          echo "停止其他 profile: ${HP_PROFILE_ID} (${HP_CONTAINER})"
-          docker stop "${HP_CONTAINER}" >/dev/null 2>&1 || true
-        fi
-      )
-    done
-
-    # 等待其他 profile 真的放掉 port（docker stop 之後仍可能短暫佔用）
-    for _ in $(seq 1 20); do
-      hp_port_listening "${PORT}" || break
-      sleep 1
-    done
+    if [[ "${HP_MODE}" == "exclusive" ]]; then
+      for other in $(hp_profile_list_ids); do
+        [[ "${other}" == "${HP_PROFILE_ID}" ]] && continue
+        (
+          hp_load_profile "${other}"
+          if [[ "$(hp_container_state)" == "running" ]]; then
+            echo "停止其他 profile: ${HP_PROFILE_ID} (${HP_CONTAINER})"
+            docker stop "${HP_CONTAINER}" >/dev/null 2>&1 || true
+          fi
+        )
+      done
+      # 等待其他 profile 真的放掉 port（docker stop 之後仍可能短暫佔用）
+      for _ in $(seq 1 20); do
+        hp_port_listening "${PORT}" || break
+        sleep 1
+      done
+    fi
 
     # 目標容器已在執行，但設定沒變 → 只等就緒
     old_compose="$(cat "${HP_COMPOSE_FILE}" 2>/dev/null || true)"
