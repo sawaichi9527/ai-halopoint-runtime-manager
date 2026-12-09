@@ -114,15 +114,13 @@ case "${cmd}" in
 若 LM Studio 已載入模型，請先在 LM Studio unload；仍不足請下修 CONTEXT/SESSIONS。"
     fi
 
-    if hp_port_listening "${PORT}"; then
-      hp_die "port ${PORT} 已被佔用（ss -ltn | grep :${PORT}）"
-    fi
     if pgrep -x llama-server >/dev/null 2>&1 || hp_port_listening 1234; then
       hp_warn "偵測到 LM Studio（:1234 / llama-server）仍在執行；它會與 Gufo 共用 GTT。"
       hp_warn "建議先 unload 模型，否則單路效能可能下降。"
     fi
 
-    # 同一時間只允許一條 profile（單機、綁同一組裝置）
+    # 同一時間只允許一條 profile（單機、綁同一組裝置）。
+    # 必須在 port 檢查之前做，否則切換到同 port 的 profile 會誤判為被佔用。
     for other in $(hp_profile_list_ids); do
       [[ "${other}" == "${HP_PROFILE_ID}" ]] && continue
       (
@@ -133,6 +131,15 @@ case "${cmd}" in
         fi
       )
     done
+
+    # 等待其他 profile 真的放掉 port（docker stop 之後仍可能短暫佔用）
+    for _ in $(seq 1 20); do
+      hp_port_listening "${PORT}" || break
+      sleep 1
+    done
+    if hp_port_listening "${PORT}"; then
+      hp_die "port ${PORT} 已被佔用（ss -ltn | grep :${PORT}）"
+    fi
 
     # --- render & up ------------------------------------------------
     hp_render_compose
