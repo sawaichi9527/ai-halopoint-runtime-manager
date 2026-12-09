@@ -67,15 +67,19 @@ halopoint stop
 | **合計** | **≈ 70.6** |
 | GTT 可用（本機目前） | 100 |
 
-兩模型常駐（worker + architect 1×256K）：
+兩模型常駐（`gufo-35b` + `gufo-27b`，各 1×/4×256K）：
 
 | 項目 | GiB |
 |---|---:|
-| worker（上表） | 62.6 |
-| architect：16.45 + 0.84 + KV 16 + cache 8 | 41.3 |
-| 系統餘裕 | 8.0 |
-| **合計** | **≈ 111.9** |
-| 需要的 GTT | **112 起，建議 116**（規劃中，需改 GRUB） |
+| worker：33.75 + 0.84 + KV 20 + cache 8 | 62.59 |
+| architect：16.18 + 0.87 + KV 16 + cache 8 | 41.05 |
+| 系統餘裕 | 8.00 |
+| **合計** | **≈ 111.6** |
+| GTT（2026-12-09 已設 112） | 112 → **餘裕僅 0.4** |
+
+> 估算偏保守（實測 worker idle 只佔 GTT 38.2 GiB，KV 是 lazy commit）。若兩條一起
+> 起來時真的不足，先降 architect 的 `CACHE_RAM_BYTES` 到 6 GiB（省 2 GiB），
+> 仍不足再把 GTT 提到 116（`amdgpu.gttsize=118784 ttm.pages_limit=30408704`）。
 
 > Gufo **不支援 KV cache 量化**（沒有 llama.cpp 的 `-ctk/-ctv`），所以 KV 一律以
 > f16 計算：Qwen4 20 KiB/token、Qwen3.8-27B 64 KiB/token。

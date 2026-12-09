@@ -67,6 +67,8 @@ halopoint smoke
 |---|---|---|---|
 | `gufo-35b` | SC117 UD-Q4_K_XL（含 12-07 MTP） | 內建 MTP | 預設 |
 | `gufo-35b-df2` | 同上 ＋ DFlash2 drafter | DFlash2 | A/B 比較 |
+| `gufo-35b-stock` | unsloth 官方 UD-Q4_K_XL | 內建 MTP | 權重 A/B 基準 |
+| `gufo-27b` | Qwen3.8-27B abliterated（huihui） | off（無 MTP） | architect（1×256K、xhigh） |
 
 ## 檔案落點
 

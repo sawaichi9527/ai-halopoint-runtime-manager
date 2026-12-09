@@ -27,6 +27,11 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
 - Prefill：3,281 tok/s @3.3K，3,214 @26K，2,833 @105K，2,752 @160K（256K 冷 prompt ≈ 90–95 s）。
 - 30 分鐘 soak（C=4）：886 請求、0 error、aggregate 125.7 tok/s、p50 8.01 s／p95 11.88 s、
   MemAvailable 最低 72,640 MiB、GTT 全程 38.2 GiB 無漂移。
+- **GRUB 已改**：`amdgpu.gttsize=114688`、`ttm.pages_limit=29360128`（112 GiB），
+  `/boot/grub/grub.cfg` 已驗證；備份 `/etc/default/grub.bak-20261209-234221`。
+  **尚未重開機**，目前執行中的仍是 100 GiB。
+- 新增 `gufo-27b`（Qwen3.8-27B abliterated，huihui-ai `ebbc66b4…`），
+  1×256K、`reasoning xhigh`、`speculative off`；模型下載中。
 - 目前線上：`gufo-35b`（abliterated + MTP）。
 - MTP 接受率 69.7%（1708/2450）。
 - 去審查驗證：兩發探針皆未拒答。
