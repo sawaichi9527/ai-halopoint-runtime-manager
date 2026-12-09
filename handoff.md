@@ -89,7 +89,15 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
 - Model: SC117 Qwen4-35B-A3B abliterated UD-Q4_K_XL（blk.40 = 2026-12-07 MTP）
 - Remaining unverified scope: DFlash2 A/B、prefill 實測、soak、雙模型常駐、fallback 鏈
 
-'''## 換模型版本（2026-12-10 完成）
+''''## 文件分工（2026-12-10）
+
+- `docs/USER_QUICKSTART.md`：給使用者，只有 `halopoint service up/down/status`
+  與單一服務的 start/restart/stop/status。
+- `docs/AI_TROUBLESHOOTING.md`：給 AI 的 runbook（分診表、症狀→處置、復原程序、
+  驗證、不可自行決定的事）。`AGENTS.md` 已規定：使用者回報故障時先讀它。
+- `halopoint doctor` 結尾會提示把輸出貼給 AI 並指名該文件。
+
+## 換模型版本（2026-12-10 完成）'
 
 - `halopoint models check|update|rollback <profile>`：以 HF API 取遠端 sha256
   比對 `models.lock`，有差異才下載 → 驗證 → 停服務 → reflink 備份 → 換檔 →
