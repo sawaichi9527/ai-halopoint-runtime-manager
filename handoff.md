@@ -32,7 +32,13 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
   **尚未重開機**，目前執行中的仍是 100 GiB。
 - 新增 `gufo-27b`（Qwen3.8-27B abliterated，huihui-ai `ebbc66b4…`），
   1×256K、`reasoning xhigh`、`speculative off`；模型下載中。
-- 目前線上：`gufo-35b`（abliterated + MTP）。
+'- **2026-12-10 重開機完成**：GTT 已生效為 **112 GiB**（114688 MiB），VRAM 仍 2 GiB。
+- `gufo-27b` 部署完成：Qwen3.8-27B abliterated（huihui `ebbc66b4…`）+ DFlash2
+  （z-lab pinned drafter `1a25c568…`），`:1236`、1×256K、`speculative=dflash2`。
+- **雙模型共存**：`gufo-35b`（:1235）+ `gufo-27b`（:1236）同時 ready，
+  GTT 68.8/112 GiB、MemAvailable 44 GiB，兩邊 smoke 皆 PASS。
+- 27B 效能：AR 12.2 → DFlash2 **25.4 tok/s**（接受率 37%）；Q8 drafter 無改善。
+- 目前線上：`gufo-35b` + `gufo-27b`。'
 - MTP 接受率 69.7%（1708/2450）。
 - 去審查驗證：兩發探針皆未拒答。
 - 修正三個實作問題：容器指令需以 `gufo` 開頭、`--max-pending/--stall-timeout-ms`

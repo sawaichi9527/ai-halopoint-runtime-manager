@@ -131,6 +131,34 @@ HP_BENCH_TOKENS=512 halopoint bench
 | `gpu_device_used_mib` | 31,340–31,675 MiB（權重） |
 | `state_reserved_mib` | 23,320 MiB（KV + cache + scratch） |
 
+## Qwen3.8-27B（`gufo-27b`，huihui abliterated）
+
+| 設定 | C1 tok/s | 接受率 |
+|---|---:|---:|
+| 純 AR（`speculative off`） | 12.2 | — |
+| DFlash2，drafter **Q4_K_M**（1.06 GiB） | **25.4** | 37.0% |
+| DFlash2，drafter **Q8_0**（1.92 GiB） | 24.4 | 36.8% |
+
+* DFlash2 帶來 **2.1×** 加速，但只有官方 71.6 tok/s 的三分之一。
+* Drafter 精度不是瓶頸（Q8 沒有更好）。合理推論是 **abliterated 目標權重**與
+  drafter 的訓練分佈不一致，接受率只有 37%。
+* `sessions=1`，C2 的 aggregate 不變（1.00×），排隊發生在 Gufo 內部。
+* 使用的 drafter 與 Gufo 自己 pin 的相同：`z-lab/…-DFlash2-GGUF@2d9571f8`
+  的 `Q4_K_M`，sha `1a25c568…`。
+
+## 雙模型共存（`gufo-35b` + `gufo-27b`）
+
+| 指標 | 值 |
+|---|---|
+| `gufo-35b` | `:1235`，4×256K，MTP |
+| `gufo-27b` | `:1236`，1×256K，DFlash2 |
+| GTT used | **68.8 GiB / 112** |
+| MemAvailable | 44 GiB |
+| 服務 | 兩邊 `/ready` 200、`smoke` 都 PASS、各自請求互不阻塞 |
+
+實際佔用遠低於估算的 111.6 GiB，原因是 KV 採 lazy commit。**112 GiB 足以
+讓兩個模型同時常駐**，不需要再提高 GTT。
+
 ## 與官方文件的落差
 
 官方（2026-12-07，UD-Q4_K_XL、短對話、所有使用者合計、內建 MTP）為
