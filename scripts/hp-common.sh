@@ -175,18 +175,34 @@ hp_file_gib() {
   awk -v b="$(stat -c '%s' "${p}")" 'BEGIN {printf "%.2f", b/1073741824}'
 }
 
-# 依 profile 估算模型所需記憶體（MiB），含 KV、RAM 快取與系統餘裕
-hp_estimate_required_mib() {
-  local weights mmproj draft kv cache sys
+# 依 profile 估算 GPU（GTT）所需記憶體（MiB）。
+# GTT 實際只放「權重 + mmproj + drafter + 引擎工作緩衝」；KV 與 cache-ram 在 host。
+hp_estimate_gpu_mib() {
+  local weights mmproj draft scratch
   weights=$(awk -v g="$(hp_file_gib "${HP_MODEL_PATH}")" 'BEGIN{printf "%d", g*1024}')
   mmproj=0
   [[ -n "${HP_MMPROJ_PATH}" ]] && mmproj=$(awk -v g="$(hp_file_gib "${HP_MMPROJ_PATH}")" 'BEGIN{printf "%d", g*1024}')
   draft=0
   [[ -n "${HP_DFLASH_PATH}" ]] && draft=$(awk -v g="$(hp_file_gib "${HP_DFLASH_PATH}")" 'BEGIN{printf "%d", g*1024}')
+  scratch="${HALOPOINT_SCRATCH_MIB:-6144}"
+  echo $(( weights + mmproj + draft + scratch ))
+}
+
+# 依 profile 估算 host RAM 所需記憶體（MiB）：KV（lazy commit）+ RAM 快取。
+# 不包含 OS 本身，OS 另外由 HALOPOINT_SYSTEM_RESERVE_MIB 計入 MemAvailable 檢查。
+hp_estimate_host_mib() {
+  local kv cache
   kv=$(( SESSIONS * CONTEXT * HP_KV_KIB_PER_TOKEN / 1024 ))
   cache=$(( CACHE_RAM_BYTES / 1048576 ))
-  sys="${HALOPOINT_SYSTEM_RESERVE_MIB:-8192}"
-  echo $(( weights + mmproj + draft + kv + cache + sys ))
+  echo $(( kv + cache ))
+}
+
+# 保留舊介面（KV + cache + OS）；新程式碼請用上面兩個分開的估算
+hp_estimate_required_mib() {
+  local gpu host
+  gpu=$(hp_estimate_gpu_mib)
+  host=$(hp_estimate_host_mib)
+  echo $(( gpu + host + "${HALOPOINT_SYSTEM_RESERVE_MIB:-8192}" ))
 }
 
 hp_port_listening() {

@@ -104,20 +104,22 @@ case "${cmd}" in
         || hp_warn "models.lock 驗證未通過（可先跑: halopoint models verify）"
     fi
 
-    req_mib="$(hp_estimate_required_mib)"
+    gpu_mib="$(hp_estimate_gpu_mib)"
+    host_mib="$(hp_estimate_host_mib)"
+    os_mib="${HALOPOINT_SYSTEM_RESERVE_MIB:-8192}"
     gtt_mib="$(hp_gtt_total_mib)"
     avail_mib="$(hp_mem_available_mib)"
-    hp_info "記憶體預估：需要 ${req_mib} MiB（權重+KV+快取+系統餘裕）"
-    hp_info "            GTT ${gtt_mib} MiB / MemAvailable ${avail_mib} MiB"
+    hp_info "GTT 需求：${gpu_mib} MiB（權重+mmproj+drafter+引擎緩衝） / GTT ${gtt_mib} MiB"
+    hp_info "host 需求：$(( host_mib + os_mib )) MiB（KV+RAM快取+OS ${os_mib}） / MemAvailable ${avail_mib} MiB"
 
-    if (( gtt_mib > 0 && req_mib > gtt_mib )); then
-      hp_die "預估需求 ${req_mib} MiB 超過 GTT ${gtt_mib} MiB；請下修 CONTEXT/SESSIONS 或修改 GTT"
+    if (( gtt_mib > 0 && gpu_mib > gtt_mib )); then
+      hp_die "GTT 需求 ${gpu_mib} MiB 超過 ${gtt_mib} MiB；請下修模型或修改 GTT"
     fi
-    if (( req_mib > avail_mib )); then
+    if (( host_mib + os_mib > avail_mib )); then
       if [[ "${HP_MODE}" == "shared" ]]; then
-        hp_warn "MemAvailable 偏低（${avail_mib} MiB < 估算 ${req_mib} MiB）；shared 模式下 KV 為 lazy commit，先以 GTT 為準"
+        hp_warn "host 記憶體偏低（需要 $(( host_mib + os_mib )) MiB，可用 ${avail_mib} MiB）；KV 為 lazy commit，先以 GTT 為準"
       else
-        hp_die "MemAvailable 不足（${avail_mib} MiB < ${req_mib} MiB）。
+        hp_die "MemAvailable 不足（${avail_mib} MiB < $(( host_mib + os_mib )) MiB）。
 若 LM Studio 已載入模型，請先在 LM Studio unload；仍不足請下修 CONTEXT/SESSIONS。"
       fi
     fi
