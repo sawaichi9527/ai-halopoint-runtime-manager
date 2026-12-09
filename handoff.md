@@ -37,7 +37,13 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
   （z-lab pinned drafter `1a25c568…`），`:1236`、1×256K、`speculative=dflash2`。
 - **雙模型共存**：`gufo-35b`（:1235）+ `gufo-27b`（:1236）同時 ready，
   GTT 68.8/112 GiB、MemAvailable 44 GiB，兩邊 smoke 皆 PASS。
-- 27B 效能：AR 12.2 → DFlash2 **25.4 tok/s**（接受率 37%）；Q8 drafter 無改善。
+'- 27B 效能：AR 12.2 → DFlash2 **25.4 tok/s**（接受率 37%）；Q8 drafter 無改善。
+- 27B prefill：6.6K **599 tok/s**（官方 649 的 92%），105K 降到 421；
+  35B 同條件 3,008 與 2,833。長度衰減 30% vs 14%，是 dense vs linear-attention 的差異。
+- 共存對 prefill 無影響（65K：508 vs 500 tok/s）。
+- **記憶體模型校正**：GTT 只放權重+mmproj+scratch（兩模型 68 GiB）；
+  KV/cache 在 host。`halopoint use` 已改成分別檢查 `hp_estimate_gpu_mib`
+  與 `hp_estimate_host_mib`。'
 - 目前線上：`gufo-35b` + `gufo-27b`。'
 - MTP 接受率 69.7%（1708/2450）。
 - 去審查驗證：兩發探針皆未拒答。
