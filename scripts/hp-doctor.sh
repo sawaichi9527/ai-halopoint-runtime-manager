@@ -100,12 +100,14 @@ if hp_host_env_exists; then
   fi
 
   for p in $(hp_profile_list_ids); do
-    (
+    if ! (
       hp_load_profile "${p}"
+      rc=0
       if [[ -f "${HP_MODEL_PATH}" ]]; then
         ok "${HP_PROFILE_ID}: $(basename "${HP_MODEL_PATH}") $(hp_file_gib "${HP_MODEL_PATH}") GiB"
       else
         fail "${HP_PROFILE_ID}: 缺少 ${HP_MODEL_PATH}（halopoint models ensure ${HP_PROFILE_ID}）"
+        rc=1
       fi
       if [[ -n "${DFLASH_FILE:-}" ]]; then
         if [[ -f "${HP_DFLASH_PATH}" ]]; then
@@ -114,7 +116,10 @@ if hp_host_env_exists; then
           warn "${HP_PROFILE_ID}: 缺少 drafter（halopoint models download ${HP_PROFILE_ID}）"
         fi
       fi
-    )
+      exit "${rc}"
+    ); then
+      FAILS=$(( FAILS + 1 ))
+    fi
   done
 
   if [[ -f "${HP_REPO}/models.lock" ]]; then
