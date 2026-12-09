@@ -41,7 +41,10 @@ halopoint — AMD Halo 單機 AI 服務管理
   halopoint env [profile]            印 client 設定（base_url / model id）
   halopoint doctor                   完整健康檢查
   halopoint models list|verify|ensure|import|download
-  halopoint bench [profile]          C1/C4 吞吐 + KV/token 反推
+  halopoint bench [profile]          C1–C4 吞吐 + KV/token 反推
+  halopoint c1-matrix [profile]      多 prompt 的 C1 矩陣（看 prompt 形狀的影響）
+  halopoint prefill [profile]        長 prompt prefill 實測（cache_prompt=false）
+  halopoint soak [profile]           壓力浸泡（預設 30 分鐘、C=4）
   halopoint render [profile]         只重建 compose/.env（不啟動）
 
 環境變數：
@@ -247,6 +250,33 @@ EOF
     [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
     hp_load_profile "${pid}"
     "${HP_SCRIPTS_DIR}/hp-bench.sh" "${HP_PROFILE_ID}"
+    ;;
+
+  c1-matrix|matrix)
+    pid="${1:-}"
+    hp_load_host_env
+    [[ -n "${pid}" ]] || pid="$(cat "${HP_STATE_DIR}/last-profile" 2>/dev/null || true)"
+    [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    hp_load_profile "${pid}"
+    "${HP_SCRIPTS_DIR}/hp-c1-matrix.sh" "${HP_PROFILE_ID}"
+    ;;
+
+  prefill)
+    pid="${1:-}"
+    hp_load_host_env
+    [[ -n "${pid}" ]] || pid="$(cat "${HP_STATE_DIR}/last-profile" 2>/dev/null || true)"
+    [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    hp_load_profile "${pid}"
+    "${HP_SCRIPTS_DIR}/hp-prefill.sh" "${HP_PROFILE_ID}"
+    ;;
+
+  soak)
+    pid="${1:-}"
+    hp_load_host_env
+    [[ -n "${pid}" ]] || pid="$(cat "${HP_STATE_DIR}/last-profile" 2>/dev/null || true)"
+    [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+    hp_load_profile "${pid}"
+    "${HP_SCRIPTS_DIR}/hp-soak.sh" "${HP_PROFILE_ID}"
     ;;
 
   doctor)

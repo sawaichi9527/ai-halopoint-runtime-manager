@@ -53,7 +53,10 @@ halopoint smoke
 | `halopoint status [profile]` | 容器、`/props`、`/slots`、GTT、記憶體 |
 | `halopoint logs [profile]` | follow log |
 | `halopoint smoke [profile]` | 冒煙測試＋前綴快取驗證 |
-| `halopoint bench [profile]` | C1/C4 吞吐與 KV 反推 |
+| `halopoint bench [profile]` | C1–C4 吞吐與 KV 反推 |
+| `halopoint c1-matrix [profile]` | 多 prompt 的 C1 矩陣（檢查 prompt 形狀的影響） |
+| `halopoint prefill [profile]` | 長 prompt prefill 實測（`cache_prompt:false`） |
+| `halopoint soak [profile]` | 壓力浸泡（預設 30 分鐘、C=4） |
 | `halopoint env [profile]` | 印出 client 設定 |
 | `halopoint doctor` | 主機／模型／容器健康檢查 |
 | `halopoint models list\|verify\|ensure\|import\|download` | 模型管理 |
