@@ -188,9 +188,9 @@ case "${cmd}" in
 
     if curl -sf -m 2 -o /dev/null "${HP_READY_URL}"; then
       echo "--- /props ---"
-      curl -sf -m 3 "http://127.0.0.1:${PORT}/props" | head -c 2000; echo
+      curl -sf -m 3 "http://${HP_BIND_ADDR}:${PORT}/props" | head -c 2000; echo
       echo "--- /slots ---"
-      curl -sf -m 3 "http://127.0.0.1:${PORT}/slots" | head -c 1500; echo
+      curl -sf -m 3 "http://${HP_BIND_ADDR}:${PORT}/slots" | head -c 1500; echo
     else
       echo "(未就緒，略過 /props、/slots)"
     fi

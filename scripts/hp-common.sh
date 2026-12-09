@@ -124,7 +124,7 @@ hp_load_profile() {
   HP_PROJECT="halopoint-${HP_PROFILE_ID}"
   HP_BIND_ADDR="${BIND_ADDR:-${HOST_LAN_IP}}"
   HP_BASE_URL="http://${HP_BIND_ADDR}:${PORT}/v1"
-  HP_READY_URL="http://127.0.0.1:${PORT}/ready"
+  HP_READY_URL="http://${HP_BIND_ADDR}:${PORT}/ready"
   HP_KV_KIB_PER_TOKEN="${KV_KIB_PER_TOKEN:-20}"
   HP_ENGINE="${ENGINE}"
   HP_PID_FILE="${HP_STATE_DIR}/boot.${HP_PROFILE_ID}.pid"
