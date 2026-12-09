@@ -51,7 +51,7 @@ render() {
 
   sed "s/@LM_MODEL_ID@/${LM_MODEL_ID:-qwen4-35b-a3b-abliterated-ud}/" \
     "${HP_REPO}/stacks/litellm/config.yaml.tmpl" > "${LITELLM_DIR}/config.yaml"
-  chmod 600 "${LITELLM_DIR}/config.yaml"
+  chmod 644 "${LITELLM_DIR}/config.yaml"   # 容器以非 root 執行；此檔只含 model_list，無金鑰
 
   cat > "${LITELLM_DIR}/docker-compose.yml" <<YAML
 # 由 halopoint 產生 — 請改 ${HP_REPO}/scripts/hp-litellm.sh
