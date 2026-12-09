@@ -177,25 +177,30 @@ HP_BENCH_TOKENS=512 halopoint bench
 實際佔用遠低於估算的 111.6 GiB，原因是 KV 採 lazy commit。**112 GiB 足以
 讓兩個模型同時常駐**，不需要再提高 GTT。
 
-## reasoning effort 對照（`gufo-35b`，8 題程式化判分）
+## reasoning effort 對照（`gufo-35b`，12 題程式化判分）
 
 `halopoint quality gufo-35b low high`，同一組題目、`temperature 0`，只改 `reasoning_effort`。
+題型包含單步（算術、trace、JSON、SQL、三段論、單位、字串、MCQ）與有鑑別力的
+四題：多步除錯、工具呼叫 JSON、跨工作日排程、**約 22K token 的長上下文檢索**。
 
 | effort | 正確率 | 平均延遲 | 輸出 token | reasoning token |
 |---|---:|---:|---:|---:|
-| `low` | **8/8** | 0.63 s | 523 | 163 |
-| `high` | **8/8** | 0.72 s | 673 | 342（2.1×） |
+| `low` | **12/12** | **1.11 s** | 1,091 | 605 |
+| `high` | **12/12** | 1.22 s | 1,328 | 865 |
+
+逐題差異集中在需要較多思考的幾題（`schedule` 3.09 → 3.52 s、`tool-json` 0.91 → 0.80 s、
+`retrieve-long` 4.62 → 4.83 s），但**沒有一題從錯變對**。
 
 **判讀**
 
-* 這組題目（數學、trace、JSON、SQL 子句、三段論、單位換算、字串反轉、MCQ）**太簡單**，
-  兩個 effort 都全對，無法區分品質差異。
-* `high` 的邊際成本：**+14% 延遲、2.1× reasoning token**。對照它可能帶來的推理深度，
-  這個代價很小，因此維持 `high` 為預設。
-* 若要真的分辨品質，題目必須換成**多步、長上下文、工具呼叫格式**這一類；目前的 harness
-  可以照樣加題（`hp-quality.sh` 的 `TASKS` 清單），判分改成可程式檢查即可。
-* 注意：`reasoning_effort` 是 prompt 的一部分，**量測時逐請求改**會讓前綴快取失效；
-  上面是刻意用逐請求覆寫來做 A/B，正式服務仍固定為 profile 層級。
+* 這 12 題（含 22K token 檢索）**都無法區分品質**：兩個 effort 全對。
+* `high` 的邊際成本是可測的：**+10% 平均延遲、+22% 輸出 token、+43% reasoning token**。
+* 因此**單就本組數據，`low` 是較優的預設**；`high` 的價值只能落在這組題目沒涵蓋的
+  尾端情境（多輪工具鏈、長篇程式修改、需要反覆自我檢查的任務），目前無法證實。
+* 若要進一步分辨，題目要更接近真實 agent 流量：多輪對話、失敗後重試、跨檔案修改、
+  需要輸出 patch 的任務。
+* 注意：`reasoning_effort` 是 prompt 的一部分，量測時逐請求覆寫會讓該次前綴快取失效；
+  正式服務仍固定為 profile 層級。
 
 ## 與官方文件的落差
 
