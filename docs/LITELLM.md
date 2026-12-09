@@ -26,7 +26,7 @@ clients ──► LiteLLM 192.168.23.217:1235  (API + /ui)
 | 檔案／服務 | 說明 |
 |---|---|
 | `~/docker-stacks/config/litellm.env` | 600，不進 git；master key、salt、PG 密碼、三個後端金鑰 |
-| `halopoint-litellm-db` | `postgres:16-alpine`，只綁 `127.0.0.1:5433` |
+| `halopoint-litellm-db` | `postgres:16`，只綁 `127.0.0.1:5433` |
 | Admin UI | `http://192.168.23.217:1235/ui`，用 master key 登入 |
 
 有了 Postgres，UI 可以**新增／撤銷每人一把的 virtual key** 並看用量
@@ -57,7 +57,17 @@ halopoint litellm logs
 halopoint litellm stop       # 保留 pgdata
 ```
 
-## fallback 行為
+'## 重啟策略（重要）
+
+LiteLLM 與 Postgres 都是 **`restart: "no"`**：開機或 Docker 重啟時**不會**自動起來。
+
+理由：只讓入口自己起來、後端（Gufo）卻不在，客戶端會被**靜默地**導向 `aeon`，
+看起來「有服務」但其實不是本機模型。寧可整組都不在，讓你明確知道要跑
+`halopoint service up`。
+
+Gufo 端維持 `on-failure:3`（GPU hang 會自癒，但重開機不會自己起來）。
+
+## fallback 行為'
 
 ```yaml
 fallbacks:

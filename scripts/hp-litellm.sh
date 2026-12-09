@@ -72,7 +72,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-    restart: unless-stopped
+    restart: "no"
     logging:
       driver: json-file
       options: { max-size: "20m", max-file: "3" }
@@ -100,7 +100,7 @@ services:
       BBU_API_KEY: \${BBU_API_KEY}
     volumes:
       - ./config.yaml:/app/config.yaml:ro
-    restart: unless-stopped
+    restart: "no"
     logging:
       driver: json-file
       options: { max-size: "50m", max-file: "3" }
