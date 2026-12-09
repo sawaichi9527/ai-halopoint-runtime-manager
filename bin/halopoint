@@ -140,8 +140,19 @@ case "${cmd}" in
       hp_port_listening "${PORT}" || break
       sleep 1
     done
+
+    # 目標容器已在執行（含載入中）→ 等它就緒即可，不要重建
+    if [[ "$(hp_container_state)" == "running" ]]; then
+      hp_info "容器已在執行，等待就緒 …"
+      hp_wait_ready "${HALOPOINT_READY_TIMEOUT:-1800}" || hp_die "服務未就緒"
+      hp_info "READY"
+      hp_print_endpoint
+      echo "${HP_PROFILE_ID}" > "${HP_STATE_DIR}/last-profile"
+      exit 0
+    fi
+
     if hp_port_listening "${PORT}"; then
-      hp_die "port ${PORT} 已被佔用（ss -ltn | grep :${PORT}）"
+      hp_die "port ${PORT} 已被其他行程佔用（ss -ltn | grep :${PORT}）"
     fi
 
     # --- render & up ------------------------------------------------
