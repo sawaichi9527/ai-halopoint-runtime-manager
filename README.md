@@ -63,7 +63,7 @@ halopoint smoke
 | `halopoint soak [profile]` | 壓力浸泡（預設 30 分鐘、C=4） |
 | `halopoint env [profile]` | 印出 client 設定 |
 | `halopoint doctor` | 主機／模型／容器健康檢查 |
-| `halopoint models list\|verify\|ensure\|import\|download` | 模型管理 |
+| `halopoint models list\\|verify\\|ensure\\|import\\|download` | 模型管理 |
 
 ## Profile
 
@@ -103,6 +103,7 @@ halopoint smoke
 * [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — 量測紀錄
 * [docs/FALLBACK_PLAN.md](docs/FALLBACK_PLAN.md) — Phase 2 設計與 fallback 概念
 * [docs/LITELLM.md](docs/LITELLM.md) — LiteLLM 入口層：金鑰、UI、資料庫、疑難排解
+* [docs/MODEL_SWAP.md](docs/MODEL_SWAP.md) — 換模型版本：check / update / rollback
 
 ## 驗證
 

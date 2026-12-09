@@ -89,7 +89,15 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
 - Model: SC117 Qwen4-35B-A3B abliterated UD-Q4_K_XL（blk.40 = 2026-12-07 MTP）
 - Remaining unverified scope: DFlash2 A/B、prefill 實測、soak、雙模型常駐、fallback 鏈
 
-''## 開機／關機（方案 A：手動，2026-12-10 決定）
+'''## 換模型版本（2026-12-10 完成）
+
+- `halopoint models check|update|rollback <profile>`：以 HF API 取遠端 sha256
+  比對 `models.lock`，有差異才下載 → 驗證 → 停服務 → reflink 備份 → 換檔 →
+  重寫 lock → 全量驗證 → 重啟。
+- 已驗證：兩個 profile `check` 全部 up-to-date；`update` 在無變更時 <1 秒結束且不重啟。
+- 詳見 `docs/MODEL_SWAP.md`。
+
+## 開機／關機（方案 A：手動，2026-12-10 決定）'
 
 - 使用者選擇**不做** systemd／cron 自動化，改用整組指令：
   `halopoint service up`（開機後）／`halopoint service down`（關機前）。

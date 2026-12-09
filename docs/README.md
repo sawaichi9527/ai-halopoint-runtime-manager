@@ -7,6 +7,8 @@
 | [MODEL_QWEN4_ABLIT.md](MODEL_QWEN4_ABLIT.md) | SC117 來源、改動範圍、MTP 時間線、digest、更新流程 |
 | [CLIENTS.md](CLIENTS.md) | base_url / model id、opencode / hermes / dsh 範例、常見坑 |
 | [BENCHMARKS.md](BENCHMARKS.md) | 量測方式與紀錄 |
-| [FALLBACK_PLAN.md](FALLBACK_PLAN.md) | Phase 2：LiteLLM、fallback 順序、健康偵測 |
+| [FALLBACK_PLAN.md](FALLBACK_PLAN.md) | Phase 2 設計與決策過程 |
+| [LITELLM.md](LITELLM.md) | LiteLLM 入口層（金鑰、UI、資料庫、fallback） |
+| [MODEL_SWAP.md](MODEL_SWAP.md) | 換模型版本並同步 lock / 服務 |
 
 撰寫原則：只寫「會影響決策或操作」的內容；數字要能追溯到來源或實測。
