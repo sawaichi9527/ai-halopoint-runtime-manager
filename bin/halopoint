@@ -41,6 +41,8 @@ halopoint — AMD Halo 單機 AI 服務管理
   halopoint env [profile]            印 client 設定（base_url / model id）
   halopoint doctor                   完整健康檢查
   halopoint models list|verify|ensure|import|download
+  halopoint version                 版本、repo 路徑、執行中的容器
+  halopoint where                   目前使用的 repo / 設定 / profile
   halopoint bench [profile]          C1–C4 吞吐 + KV/token 反推
   halopoint c1-matrix [profile]      多 prompt 的 C1 矩陣（看 prompt 形狀的影響）
   halopoint prefill [profile]        長 prompt prefill 實測（cache_prompt=false）
@@ -303,6 +305,29 @@ EOF
   doctor)
     hp_load_host_env
     "${HP_SCRIPTS_DIR}/hp-doctor.sh"
+    ;;
+
+  version)
+    echo "halopoint  $(git -C "${HP_REPO}" log -1 --format='%h %ad' --date=short 2>/dev/null || echo '(no git)')"
+    echo "repo       ${HP_REPO}"
+    echo "entrypoint ${HP_SELF}"
+    if hp_docker_ok; then
+      docker ps --filter name=halopoint --format 'running    {{.Names}} ({{.Image}})'
+    fi
+    ;;
+
+  where)
+    hp_load_host_env 2>/dev/null || true
+    echo "repo        : ${HP_REPO}"
+    echo "host env    : ${HP_HOST_ENV}$([[ -r "${HP_HOST_ENV}" ]] && echo '' || echo ' (missing)')"
+    echo "profiles    : ${HP_RUNTIMES_DIR}"
+    if [[ -r "${HP_HOST_ENV}" ]]; then
+      echo "model root  : ${MODEL_ROOT}"
+      echo "stack root  : ${STACK_ROOT}"
+    fi
+    if [[ -r "${HP_STATE_DIR:-/nonexistent}/last-profile" ]]; then
+      echo "last profile: $(cat "${HP_STATE_DIR}/last-profile")"
+    fi
     ;;
 
   models)
