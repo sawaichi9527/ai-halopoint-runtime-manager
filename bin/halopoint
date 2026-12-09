@@ -47,6 +47,7 @@ halopoint — AMD Halo 單機 AI 服務管理
   halopoint litellm start|stop|status|logs|test   LiteLLM 入口層（Phase 2）
   halopoint models list|verify|ensure|import|download
   halopoint models check|update|rollback <profile>   換模型版本並同步 lock/服務
+  halopoint cache list | reset <profile> [--purge]  Gufo 磁碟快取（斷電修復用）
   halopoint version                 版本、repo 路徑、執行中的容器
   halopoint where                   目前使用的 repo / 設定 / profile
   halopoint bench [profile]          C1–C4 吞吐 + KV/token 反推
@@ -414,6 +415,49 @@ EOF
         ;;
       *)
         "${HP_SCRIPTS_DIR}/hp-models.sh" "${@:-list}"
+        ;;
+    esac
+    ;;
+
+  cache)
+    sub="${1:-list}"
+    pid="${2:-}"
+    hp_load_host_env
+    case "${sub}" in
+      list)
+        printf '%-22s %-10s %s\n' PROFILE CACHE BACKUPS
+        for p in $(hp_profile_list_ids); do
+          (
+            hp_load_profile "${p}"
+            c="$(du -sh "${HP_CACHE_DIR}" 2>/dev/null | awk '{print $1}')"; c="${c:--}"
+            n="$(ls -1d "${HP_STACK_DIR}/cache.bak-"* 2>/dev/null | wc -l)"
+            b="$(ls -1d "${HP_STACK_DIR}/cache.bak-"* 2>/dev/null | xargs -r du -sh 2>/dev/null | awk '{print $1}' | paste -sd, -)"
+            printf '%-22s %-10s %s\n' "${HP_PROFILE_ID}" "${c}" "${n}${b:+ ($b)}"
+          )
+        done
+        ;;
+      reset)
+        [[ -n "${pid}" ]] || pid="$(cat "${HP_STATE_DIR}/last-profile" 2>/dev/null || true)"
+        [[ -n "${pid}" ]] || pid="${HP_DEFAULT_PROFILE}"
+        hp_require_profile "${pid}"
+        hp_load_profile "${pid}"
+        purge="${3:-}"
+        [[ -d "${HP_CACHE_DIR}" ]] || { hp_info "沒有快取目錄：${HP_CACHE_DIR}"; exit 0; }
+        "${BIN_DIR}/halopoint" stop "${HP_PROFILE_ID}" >/dev/null 2>&1 || true
+        if [[ "${purge}" == "--purge" ]]; then
+          rm -rf "${HP_CACHE_DIR}"
+          hp_info "已刪除 ${HP_CACHE_DIR}"
+        else
+          bak="${HP_STACK_DIR}/cache.bak-$(date -u +%Y%m%dT%H%M%SZ)"
+          mv "${HP_CACHE_DIR}" "${bak}"
+          hp_info "已移到 ${bak}（確認無誤後可 rm -rf 釋放空間）"
+        fi
+        "${BIN_DIR}/halopoint" use "${HP_PROFILE_ID}" | tail -3
+        ;;
+      *)
+        hp_warn "未知子指令: ${sub}"
+        echo "用法: halopoint cache list | halopoint cache reset <profile> [--purge]" >&2
+        exit 2
         ;;
     esac
     ;;
