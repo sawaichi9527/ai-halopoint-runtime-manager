@@ -1,0 +1,60 @@
+# Changelog
+
+格式參考 [Keep a Changelog](https://keepachangelog.com/)，版本號遵循
+[Semantic Versioning 2.0](https://semver.org/)。
+
+* **MAJOR**：破壞性變更（CLI 語意、profile 格式、對外契約改變，需人工遷移）
+* **MINOR**：向後相容的新功能（新指令、新 profile、新引擎）
+* **PATCH**：修正、參數微調、文件
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-10
+
+第一個正式版本：單機（Strix Halo 128 GB / Gorgon Halo 192 GB）AI 服務管理。
+
+### Added
+
+- `bin/halopoint` CLI：`service up/down/status/restart`、單一 profile 的
+  `use/start/stop/restart/status/logs`、`smoke/bench/c1-matrix/prefill/soak/quality/capabilities`、
+  `doctor/models/cache/litellm/env/version/where`。
+- `runtimes.d/`：`gufo-35b`（Qwen4-35B-A3B abliterated UD-Q4_K_XL，4×256K，MTP）、
+  `gufo-27b`（Qwen3.8-27B abliterated，1×256K，DFlash2）、`gufo-35b-df2`、
+  `gufo-35b-stock`（官方權重 A/B）。
+- LiteLLM 入口層（`192.168.23.217:1235`）：Bearer key、Admin UI、Postgres 16、
+  別名 `gufo-35b`/`gufo-27b`/`aeon`/`lmstudio`/`bbu`，fallback 鏈
+  `gufo → aeon → lmstudio → bbu`，背景健康檢查每 30 秒。
+- 模型管理：`models check/update/rollback`（遠端 sha256 比對、staging、reflink 備份、
+  lock 重寫、驗證、重啟）。
+- 快取管理：`cache list`、`cache reset [--purge]`（斷電修復）。
+- `scripts/install-cli.sh`：`~/bin` symlink、bashrc PATH、（選用）`/usr/local/bin`。
+- 文件：`HOST_SETUP_AMD_HALO`、`DEPLOY_GUFO_v0.41.0`、`MODEL_QWEN4_ABLIT`、`MODEL_SWAP`、
+  `LITELLM`、`CLIENTS`、`BENCHMARKS`、`USER_QUICKSTART`、`AI_TROUBLESHOOTING`、`FALLBACK_PLAN`。
+- `tests/lint.sh`：bash 語法、profile 必填欄位、`models.lock` 格式、CRLF、機密檔追蹤。
+
+### Changed
+
+- Gufo 只綁 loopback（1934/1935/1936/1937），對外統一由 LiteLLM 代理。
+- `halopoint stop|down` 拆分：`stop` 只停單一 profile，`down` 改為整組停止（後改為 `service down` 的別名）。
+- 推理參數對齊模型預設：temperature 1.0、top_p 0.95、top_k 20；`gufo-35b` 預設
+  `reasoning_effort=low`（可用請求覆寫），`gufo-27b` 為 `xhigh`。
+- 伺服器端輸出上限 `--max-tokens 65536`（ctx 的 1/4）；`--max-request-bytes` 32 MiB。
+- LiteLLM/Postgres 的 `restart` 改為 `no`：重開機後整組都不會自動起，必須 `service up`。
+
+### Fixed
+
+- 容器指令需以 `gufo` 開頭；`--max-pending`/`--stall-timeout-ms` 屬 `llm` 層級
+  （雲端指南的 compose 兩者都錯）。
+- readiness 必須探測 `HOST_LAN_IP` 而非 `127.0.0.1`。
+- `use` 對「已在執行且設定未變」冪等；設定變更時才重建。
+- 共享模式下 `MemAvailable` 不足降為警告（KV 為 lazy commit）。
+- `models verify` 以「lock 雜湊 + 檔案 size/mtime」快取，`use` 從 85 秒降到 0.2 秒。
+- LiteLLM：改用官方 registry 映像（ghcr tag 缺 node 導致 Prisma 起不來）、
+  `config.yaml` 需 644、Postgres 用 named volume、aeon 埠修正為 1234。
+
+### Known limitations
+
+- Gufo 不支援 KV cache 量化（`-ctk/-ctv`），KV 一律 f16。
+- `UD-Q4_K_M` 不被 Gufo 接受（expert 含 IQ4_XS），Qwen4 需用 `UD-Q4_K_XL`。
+- LM Studio 與 Gufo 互斥，只能當人工備援。
+- Gufo 無認證，因此只綁 loopback。

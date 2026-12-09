@@ -8,6 +8,8 @@ abliterated（UD-Q4_K_XL）＋ 2026-12-07 官方 MTP 權重**。
 CLI 只是便利層」的分層，但**刻意沒有 cluster**，也**不做開機常駐**——由使用者
 用 `halopoint` 手動管理。
 
+**目前版本：v1.0.0**（見 [CHANGELOG.md](CHANGELOG.md)）。
+
 ```text
 bin/halopoint              唯一入口
 runtimes.d/*.conf          宣告式 profile（引擎、模型、ctx、sessions、快取）
@@ -49,6 +51,28 @@ halopoint smoke
 
 **出問題不要自己修**：把 `halopoint service status` 的輸出貼給 AI，它會讀
 [docs/AI_TROUBLESHOOTING.md](docs/AI_TROUBLESHOOTING.md) 處理。
+
+## 版本策略
+
+版本號在 `VERSION`（單一來源），發版時同步打 git tag `v<版本>`。
+
+| 層級 | 何時升 |
+|---|---|
+| MAJOR | 破壞性變更：CLI 語意改變、profile 格式改變、對外契約（port／model id／認證）改變 |
+| MINOR | 向後相容的新功能：新指令、新 profile、新引擎 |
+| PATCH | 修正、參數微調、文件 |
+
+流程：
+
+```bash
+# 1. 在 CHANGELOG.md 把 Unreleased 的內容移到新版本標題下
+# 2. 更新 VERSION
+# 3. commit
+git tag -a v1.0.0 -m "halopoint v1.0.0"
+git push origin main --tags && git push github main --tags
+```
+
+`halopoint version` 會印出 `VERSION` 內容、git 短 hash 與執行中的容器。
 
 ## 指令
 

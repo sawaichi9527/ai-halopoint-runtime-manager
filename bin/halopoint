@@ -393,7 +393,9 @@ EOF
     ;;
 
   version)
-    echo "halopoint  $(git -C "${HP_REPO}" log -1 --format='%h %ad' --date=short 2>/dev/null || echo '(no git)')"
+    ver="$(cat "${HP_REPO}/VERSION" 2>/dev/null | tr -d '[:space:]')"
+    echo "halopoint  v${ver:-0.0.0}"
+    echo "commit     $(git -C "${HP_REPO}" log -1 --format='%h %ad' --date=short 2>/dev/null || echo '(no git)')"
     echo "repo       ${HP_REPO}"
     echo "entrypoint ${HP_REPO}/bin/halopoint"
     if hp_docker_ok; then
