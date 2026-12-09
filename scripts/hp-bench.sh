@@ -22,17 +22,18 @@ hp_load_profile "${id}"
 curl -sf -m 3 -o /dev/null "${HP_READY_URL}" || hp_die "服務未就緒：${HP_READY_URL}"
 
 OUT_TOKENS="${HP_BENCH_TOKENS:-256}"
+THINKING="${HP_BENCH_THINKING:-on}"
 CONCURRENCY="${HP_BENCH_CONCURRENCY:-1 2 3 4}"
 echo "profile   : ${HP_PROFILE_ID}  ctx=${CONTEXT} sessions=${SESSIONS}  out=${OUT_TOKENS} tok"
 echo "image     : ${IMAGE}"
-echo "concurrency: ${CONCURRENCY}"
+echo "concurrency: ${CONCURRENCY}   thinking: ${THINKING}"
 echo
 
-python3 - "${HP_BASE_URL}" "${SERVED_MODEL_NAME}" "${OUT_TOKENS}" "${CONCURRENCY}" <<'PY'
+python3 - "${HP_BASE_URL}" "${SERVED_MODEL_NAME}" "${OUT_TOKENS}" "${CONCURRENCY}" "${THINKING}" <<'PY'
 import json, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-base, model, out_tokens, conc = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+base, model, out_tokens, conc, thinking = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5]
 levels = [int(x) for x in conc.split()]
 prompt = ("Write a concise but complete explanation of how prefix caching works "
           "for a coding agent that resends the whole conversation every turn. "
@@ -45,6 +46,7 @@ def one(_):
         "max_tokens": out_tokens,
         "temperature": 0.0,
         "stream": False,
+        **({} if thinking == "on" else {"chat_template_kwargs": {"enable_thinking": False}}),
     }).encode()
     req = urllib.request.Request(base + "/chat/completions", data=body,
                                  headers={"Content-Type": "application/json"})
@@ -64,7 +66,7 @@ def run(n):
     total = sum(r[1] for r in res) or 0
     agg = total / wall if wall else 0
     per = (res[0][1] / (res[0][2] / 1000)) if res[0][2] else 0
-    print(f"C{n}: aggregate {agg:7.1f} tok/s | single {per:6.1f} tok/s | "
+    print(f"C{n}" + ("/off" if thinking != "on" else "") + f": aggregate {agg:7.1f} tok/s | single {per:6.1f} tok/s | "
           f"wall {wall:6.1f}s | {total} tok | prompt_n {res[0][3]}")
     return agg
 
