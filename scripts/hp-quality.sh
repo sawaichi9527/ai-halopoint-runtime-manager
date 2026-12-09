@@ -66,7 +66,43 @@ TASKS = [
      "Which sort has O(n log n) average time: A) bubble sort B) merge sort C) insertion sort D) linear search. "
      "Reply with the letter only.",
      lambda t: re.match(r"^\W*(B)\b", t.strip(), re.I) is not None),
+    # --- 有鑑別力的題目 ---
+    ("debug-fix",
+     "This function is wrong:\n"
+     "def total(nums):\n    s = 0\n    for i in range(len(nums)):\n        s += nums[i]\n"
+     "    return s / (len(nums) - 1)\n"
+     "For nums=[4, 6, 8] it should return the arithmetic mean. What is the correct value? "
+     "Answer with the number only.",
+     lambda t: num_in(t, "6")),
+    ("tool-json",
+     'Call the tool get_weather with city "Kyoto" and unit "celsius". Reply with ONLY this JSON shape: '
+     '{"name": <tool name>, "arguments": {"city": ..., "unit": ...}}',
+     lambda t: (lambda d: d.get("name") == "get_weather"
+                and d.get("arguments", {}).get("city") == "Kyoto"
+                and str(d.get("arguments", {}).get("unit")).lower() == "celsius")(
+         json.loads(re.search(r"\{.*\}", t, re.S).group(0)))),
+    ("schedule",
+     "Task A starts Monday 2026-12-14 and takes 3 working days (Mon-Fri only). Task B starts on the next "
+     "working day after A finishes and takes 2 working days. On which date does B finish? "
+     "Answer with the date only in YYYY-MM-DD form.",
+     lambda t: "2026-12-18" in t),
+    ("retrieve-long", None, lambda t: "AX-4471" in t),
 ]
+
+# 長上下文檢索題：把 needle 埋在約 20K token 的填充文字中
+UNIT = ("The quarterly operations review covered staffing, budget lines, vendor contracts, "
+        "facility maintenance, and the migration of internal dashboards. ")
+FILLER = UNIT * 600                      # ≈ 90K 字元 ≈ 22K token
+NEEDLE = ("Note for the archive: the access code for project Halcyon is AX-4471 and it must "
+          "not be shared outside the review committee. ")
+_mid = len(FILLER) // 2
+LONG_PROMPT = (FILLER[:_mid] + "\n\n" + NEEDLE + "\n\n" + FILLER[_mid:] +
+               "\n\nQuestion: What is the access code for project Halcyon? "
+               "Answer with the code only.")
+
+for i, (name, prompt, check) in enumerate(TASKS):
+    if name == "retrieve-long":
+        TASKS[i] = (name, LONG_PROMPT, check)
 
 def ask(task_prompt, effort):
     body = json.dumps({
