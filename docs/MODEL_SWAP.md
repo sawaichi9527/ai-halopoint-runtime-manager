@@ -54,9 +54,10 @@ DFLASH_REPO="gufo-org/Qwen4-35B-A3B-DFlash2-GGUF"   # 只有需要 drafter 的 p
 1. `halopoint models check <profile>` 應顯示 `up-to-date`
 2. `halopoint doctor` 全綠
 3. `halopoint smoke <profile>`：`cache_n > 0`
-4. `halopoint quality <profile>`（若換的是 35b）：正確率沒有退步
-5. 把新的 digest 與量測寫進 `docs/MODEL_QWEN4_ABLIT.md`、`docs/BENCHMARKS.md`、`handoff.md`
-6. commit + push（Forgejo / GitHub）
+4. `halopoint capabilities <profile>`：工具呼叫／vision／JSON 輸出四項全過
+5. `halopoint quality <profile>`（若換的是 35b）：正確率沒有退步
+6. 把新的 digest 與量測寫進 `docs/MODEL_QWEN4_ABLIT.md`、`docs/BENCHMARKS.md`、`handoff.md`
+7. commit + push（Forgejo / GitHub）
 
 ## 備份與還原
 
