@@ -66,7 +66,7 @@ services:
       POSTGRES_PASSWORD: \${POSTGRES_PASSWORD}
       POSTGRES_DB: litellm
     volumes:
-      - ./pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5433 -U litellm"]
       interval: 5s
@@ -104,6 +104,9 @@ services:
     logging:
       driver: json-file
       options: { max-size: "50m", max-file: "3" }
+
+volumes:
+  pgdata: {}
 YAML
 
   chmod 600 "${LITELLM_DIR}/docker-compose.yml"
