@@ -18,8 +18,11 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
 - `halopoint smoke`：PASS，第二次 `cache_n=51`。
 - `halopoint bench`：C1 86.8 / C2 113.5 / C3 145.9 / C4 174.6 aggregate tok/s
   （thinking off：83.6 / 109.6 / 137.5 / 163.6）。
-- 投機解碼 A/B：DFlash2 在 C2–C4 勝過 MTP（+23.3% / +9.7% / +4.4%），
-  接受率 62.3% vs 58.8%；C1 幾乎相同。目前執行中的是 `gufo-35b-df2`。
+- 投機解碼 A/B（n=2、每次乾淨重啟）：**MTP 在 C2–C4 一致較快**
+  （C4 197.8/197.5 vs 187.6/177.3），DFlash2 接受率較高（67% vs 62.5%）但吞吐較低。
+- 權重 A/B（n=2）：abliterated 與官方 MTP 接受率相同（62.5% vs 62.1%），
+  C2–C4 在噪聲內；C1 官方低約 9%（兩次重現）。
+- 目前線上：`gufo-35b`（abliterated + MTP）。
 - MTP 接受率 69.7%（1708/2450）。
 - 去審查驗證：兩發探針皆未拒答。
 - 修正三個實作問題：容器指令需以 `gufo` 開頭、`--max-pending/--stall-timeout-ms`
@@ -31,7 +34,7 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
 
 ## Next actions
 
-1. 決定是否把 `qwen4-ablit-df2` 升為預設（數據上較好）。
+1. 維持 MTP 為預設（已由量測確認）；DFlash2 保留為 A/B profile。
 2. 官方權重 vs abliterated 權重的 A/B（分離權重改動對 tok/s 的影響）。
 3. Phase 2：`gufo-27b`（Qwen3.8-27B 1×256K）、LiteLLM、fallback 鏈
    `gufo-35b → aeon → LMStudio → BBU`，詳見 `docs/FALLBACK_PLAN.md`。
@@ -58,3 +61,5 @@ model id `gufo-35b`）。單模型、4×256K、內建 MTP。兩模型常駐與 L
   （256K context 實測需要約 6.7 GiB）。
 - K=1 實測 86.8 tok/s 低於官方 125；原因尚未隔離（見 `docs/BENCHMARKS.md`）。
 - `halopoint restart` 會先 `down` 再 `use`，期間服務中斷約 30 秒。
+- 量測迴圈中曾出現一次 `halopoint use gufo-35b-stock` 失敗（輸出被吞掉未擷取原因），
+  重跑即成功；若再發生需保留 stderr 追查。
