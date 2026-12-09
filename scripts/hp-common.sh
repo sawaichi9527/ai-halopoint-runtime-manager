@@ -243,8 +243,7 @@ services:
         max-file: "3"
     command: >
       gufo serve --host 0.0.0.0 --port 8080
-      --max-connections ${MAX_CONNECTIONS:-64} --max-pending ${MAX_PENDING:-24}
-      --stall-timeout-ms ${STALL_TIMEOUT_MS:-120000}
+      --max-connections ${MAX_CONNECTIONS:-64}
       llm
       --model /models/${MODEL_FILE}
       --served-model-name ${SERVED_MODEL_NAME}
@@ -254,6 +253,8 @@ ${spec_line}
 ${dflash_line}
 ${mmproj_line}
       --reasoning-effort ${REASONING_EFFORT:-low}
+      --max-pending ${MAX_PENDING:-24}
+      --stall-timeout-ms ${STALL_TIMEOUT_MS:-120000}
       --cache-ram-bytes ${CACHE_RAM_BYTES}
       --cache-disk /cache
       --cache-disk-bytes ${CACHE_DISK_BYTES}
