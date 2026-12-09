@@ -46,7 +46,7 @@ halopoint stop
 | `--sessions` | 4 | 同時計算的請求數；**每個 session 各佔一份完整 context** |
 | `--context` | 262144 | 每請求 256K；不是全域池 |
 | `--speculative` | `mtp` / `dflash2` | mtp 用模型內建頭（已同步 2026-12-07）；dflash2 需 0.22 GiB drafter |
-| `--reasoning-effort` | `low` | **固定**；逐請求變動會讓前綴快取全失效 |
+| `--reasoning-effort` | 35b=`high`、27b=`xhigh` | Qwen4 只有 `low`/`high`/`xhigh`（`medium` 會映射成 `high`）；27B 的 chat template 預設就是 `xhigh`。**固定**；逐請求變動會讓前綴快取全失效 |
 | `--cache-ram-bytes` | 4 GiB | 必須明設，否則自動吃「可用 RAM 一半、上限 32 GiB」 |
 | `--cache-disk` | 32 GiB | 重啟後前綴還原；**一個目錄只能給一個 server** |
 | `--max-pending` | 24 | 佇列滿回 429，讓上游 failover |
