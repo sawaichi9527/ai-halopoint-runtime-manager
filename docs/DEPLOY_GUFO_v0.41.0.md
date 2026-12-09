@@ -38,6 +38,36 @@ halopoint stop
 `use` 會先做 preflight：port 是否被佔用、`MemAvailable` 與 GTT 是否足夠、
 模型是否存在且通過 `models.lock`、其他 profile 是否在跑（會先停掉）。
 
+## 每個 profile 可獨立調整的參數
+
+`runtimes.d/*.conf` 是**一條 profile 一個檔案**，`hp_render_compose` 只讀該檔案的値，
+不存在「兩條模型共用參數」。目前 `gufo-35b` 與 `gufo-27b` 的値大多相同是巧合，不是耦合。
+
+| 參數 | 影響 | 目前 35b / 27b |
+|---|---|---|
+| `CONTEXT` | 每請求可用 token（輸入+輸出共用） | 262144 / 262144 |
+| `MAX_TOKENS` | 伺服器端預設輸出上限（Gufo `-n`） | 65536 / 65536 |
+| `SESSIONS` | 同時計算的請求數 | 4 / 1 |
+| `REASONING_EFFORT` | 思考強度（prompt 的一部分，改了會破前綴快取） | low / xhigh |
+| `SPECULATIVE` + `DFLASH_FILE` | 投機解碼 | mtp / dflash2 |
+| `CACHE_RAM_BYTES` / `CACHE_DISK_BYTES` | 快取預算 | 8 GiB / 32 GiB ｜ 8 GiB / 16 GiB |
+| `MAX_CONNECTIONS` / `MAX_PENDING` | HTTP 併發與佇列 | 64 / 24 ｜ 32 / 16 |
+| `PORT` / `BIND_ADDR` | 只綁 loopback | 1934 / 1935 |
+| `MODEL_SUBDIR` / `MODEL_FILE` / `MMPROJ_FILE` | 權重 | Qwen4 ｜ Qwen3.8 |
+| `MODE` | shared / exclusive | 皆 shared |
+| `KV_KIB_PER_TOKEN` | 記憶體估算 | 20 ｜ 64 |
+
+獨立調整（例：把 27B 的輸出上限降成 32768）：
+
+```bash
+# 只改 runtimes.d/gufo-27b.conf 的 MAX_TOKENS="32768"
+halopoint restart gufo-27b        # 只重啟這一條，35b 不受影響
+```
+
+唯一共用的是主機層 `~/docker-stacks/config/halopoint.env`
+（`HOST_LAN_IP`、`MODEL_ROOT`、`STACK_ROOT`、`VIDEO_GID`、`RENDER_GID`、預設 profile）——
+這些本來就該全機一致。
+
 ## Profile 參數
 
 | 參數 | 值 | 理由 |
