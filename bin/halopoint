@@ -74,7 +74,9 @@ case "${cmd}" in
         hp_load_profile "${p}"
         st="$(hp_container_state)"
         ready="-"
-        curl -sf -m 1 -o /dev/null "${HP_READY_URL}" && ready="ready"
+        if [[ "${st}" == "running" ]]; then
+          curl -sf -m 1 -o /dev/null "${HP_READY_URL}" && ready="ready"
+        fi
         printf '%-22s %-8s %-6s %-10s %-8s %s\n' \
           "${HP_PROFILE_ID}" "${ENGINE}" "${HP_MODE}" "${SESSIONS}x${CONTEXT}" \
           "${SERVED_MODEL_NAME}" "${st}/${ready}"
