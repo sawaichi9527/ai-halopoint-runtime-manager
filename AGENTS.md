@@ -83,3 +83,6 @@ halopoint bench        # 需服務已啟動
 - Gufo 沒有認證：port 只綁 `HOST_LAN_IP`，不可改 0.0.0.0。
 - 目前 GTT 為 100 GiB、BIOS UMA 2 GiB；使用者決定暫不調整。
 - 專案不做開機常駐；不要新增 systemd unit 或 `unless-stopped`，除非使用者明確要求。
+- **不要在 `~/` 留下散檔**：暫存腳本放 `/tmp`，需要保留的備份放
+  `~/docker-stacks/backups/`，長期產物放 `~/docker-stacks/`。任務結束前檢查
+  `find ~ -maxdepth 1 -type f ! -name '.*'` 應為空。
