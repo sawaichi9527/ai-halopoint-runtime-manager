@@ -169,6 +169,10 @@ docker logs --tail 50 halopoint-litellm-db
 docker logs --tail 50 halopoint-litellm | grep -i prisma
 ```
 
+> 查詢資料庫要指定 socket：`docker exec -it halopoint-litellm-db psql -h 127.0.0.1 -p 5433 -U litellm -d litellm`。
+> 直接 `psql` 會找 `/var/run/postgresql/.PG.SQL.5432` 而失敗——那是**客戶端預設值**，
+> 不是服務設定；Postgres 只綁 `127.0.0.1:5433`。
+
 若確認 pgdata 損壞：
 
 ```bash

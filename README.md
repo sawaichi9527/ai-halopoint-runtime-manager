@@ -119,6 +119,30 @@ git push origin main --tags && git push github main --tags
 模型與快取分開兩顆 NVMe：讀權重走 nvme0，寫 disk cache 走 nvme1。
 與 LM Studio 的 `/mnt/m88/ai_models/` **完全分開**，不會互相覆蓋。
 
+## 兩平台實測（2026-12-10）
+
+同一份 repo、同一組 profile、同樣參數；兩台各跑兩次取平均。條件：**兩顆模型同時常駐**
+（生產狀態）、`thinking off`、256 output tokens、同一段 prompt、前綴快取命中。
+
+單位：aggregate tok/s（含所有併發）。
+
+| 指標 | Strix Halo 128 GB<br>GTT 112 GiB | Gorgon Halo 192 GB<br>GTT 160 GiB | 差異 |
+|---|---:|---:|---:|
+| `gufo-35b` C1 | 83.2 | **86.5** | +4% |
+| `gufo-35b` C2 | 107.5 | **131.5** | +22% |
+| `gufo-35b` C3 | 131.5 | **159.4** | +21% |
+| `gufo-35b` C4 | 163.1 | **195.5** | +20% |
+| `gufo-27b` C1 | 23.6 | **25.5** | +8% |
+
+判讀：
+
+- Gorgon 的優勢**大於**紙面頻寬差（273 vs 256 GB/s，僅 +6.7%），主因是記憶體餘裕：
+  共存時 Strix 只剩約 32 GiB 可用、Gorgon 還有約 97 GiB。
+- **Strix 單模型**時 35b 的 C4 是 197.5；兩模型共存降到 163 → 差距是「並存成本」，
+  不是平台本身較慢。
+- `gufo-27b` 是 dense 模型，兩平台都在 24–26 tok/s，差異在噪聲邊緣。
+- 完整條件、逐次數據與歷史紀錄見 [docs/BENCHMARKS.md](docs/BENCHMARKS.md)。
+
 ## 重要限制
 
 * **單機、無 cluster**：不支援多節點、不支援 TP。
