@@ -53,7 +53,12 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `lmstu
   以 rsync 自 Strix 複製、LLM + LiteLLM 上線、ComfyUI 以 `ENGINE=compose` 納管。
   與 Strix 完全獨立，各自一把 LiteLLM master key。
 
-## In progress'
+'- **Gorgon 專屬調校（1M context）**：以主機覆寫
+  `~/docker-stacks/config/runtimes.d/gufo-35b.conf` 設定
+  `CONTEXT=1048576`、`SESSIONS=1`、`MAX_TOKENS=262144`（KV 仍 20 GiB）。
+  LiteLLM 已同步宣告 `in=1048576 / out=262144`；Strix 不受影響。
+
+## In progress''
 
 - 無。
 
@@ -68,7 +73,16 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `lmstu
 
 '## Validation evidence
 
-'**Gorgon Halo 部署（2026-12-10）**
+''**Gorgon 1M context 客製（2026-12-10）**
+
+- 覆寫 `~/docker-stacks/config/runtimes.d/gufo-35b.conf`：`CONTEXT=1048576`、
+  `SESSIONS=1`、`MAX_TOKENS=262144`（不進 git；Strix 不受影響）
+- `/props`：`n_ctx=1048576`、`slots=1`、`max_tokens=262144`
+- LiteLLM：`max_input=1048576`、`max_output=262144`（由 profile 渲染）
+- 長上下文：`prompt_n=288,060`（超過舊 256K）、prefill 105.1 s、2,740 tok/s
+- `smoke` PASS（cache_n 51）、`capabilities` 4/4
+
+**Gorgon Halo 部署（2026-12-10）**'
 
 - BIOS：UMA `Dedicated Graphics Memory` 由 160G → 1G（該板最低 0.5G，取 1G 與 Strix 一致）
 - 驗證：`MemTotal 187,530 MiB (183.1 GiB)`、`VRAM 1024 MiB`、`GTT 163,840 MiB (160.0 GiB)`

@@ -7,7 +7,20 @@
 * **MINOR**：向後相容的新功能（新指令、新 profile、新引擎）
 * **PATCH**：修正、參數微調、文件
 
-''## [Unreleased]
+'''## [Unreleased]
+
+## [1.2.0] - 2026-12-10
+
+Gorgon Halo 192 GB 客製化：釋放 Qwen4 的原生 1M context。
+
+### Added
+
+- 主機專屬 profile 覆寫：`~/docker-stacks/config/runtimes.d/<id>.conf`
+  會在 repo profile 之後套用（不進 git），讓同一份 repo 支援不同主機的差異。
+- LiteLLM 的 `model_info.max_input_tokens` / `max_output_tokens` 改為從 profile
+  的 `CONTEXT` / `MAX_TOKENS` 渲染，保證與實際服務一致。
+- Gorgon Halo（192 GB）客製：`gufo-35b` 為 **1 × 1M context、輸出上限 256K**
+  （KV 仍 20 GiB）；Strix 維持 4 × 256K / 64K。'
 
 ## [1.1.0] - 2026-12-10
 

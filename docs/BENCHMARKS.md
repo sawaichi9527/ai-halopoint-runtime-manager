@@ -219,7 +219,23 @@ HP_BENCH_TOKENS=512 halopoint bench
 * Strix **單模型**時 35b C4 為 197.5；共存降到 163（並存成本 −18%）。
 * C3 的 run-to-run 波動約 6–7%；C1/C2/C4 大多在 3% 以內。
 
-## 與官方文件的落差
+'## Gorgon 專屬：1 × 1M context（2026-12-10）
+
+主機覆寫 `~/docker-stacks/config/runtimes.d/gufo-35b.conf`：
+`CONTEXT=1048576`、`SESSIONS=1`、`MAX_TOKENS=262144`。
+KV 成本不變（1 × 1,048,576 × 20 KiB = 20 GiB，與原本 4×256K 相同）。
+
+| 項目 | 結果 |
+|---|---|
+| `/props` | `n_ctx=1048576`、`slots=1`、`max_tokens=262144`、vision=true |
+| LiteLLM `model_info` | `max_input_tokens=1048576`、`max_output_tokens=262144` |
+| 長上下文實測 | `prompt_n=288,060`（**超過舊 256K 上限**）、prefill 105.1 s → **2,740 tok/s** |
+| `smoke` | PASS（`cache_n=51`，94.3 tok/s） |
+| `capabilities` | 4/4（tool / required / vision / json） |
+
+> 288K 的 prompt 仍只用到 1M 上限的 28%；KV 是 lazy commit，實際 GTT 佔用沒有跳增。
+
+## 與官方文件的落差'
 
 官方（2026-12-07，UD-Q4_K_XL、短對話、所有使用者合計、內建 MTP）為
 C1 125 / C2 157 / C4 189 / C8 220 tok/s。本機 C1 只有 88.9。

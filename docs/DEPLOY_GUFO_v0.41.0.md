@@ -38,6 +38,37 @@ halopoint stop
 `use` 會先做 preflight：port 是否被佔用、`MemAvailable` 與 GTT 是否足夠、
 模型是否存在且通過 `models.lock`、其他 profile 是否在跑（會先停掉）。
 
+## 主機專屬覆寫（per-host override）
+
+repo 的 `runtimes.d/*.conf` 是所有主機共用的基準。若某台機器要不同設定（例如
+Gorgon Halo 記憶體更大），**不要改 repo**，改用主機專屬覆寫：
+
+```bash
+# 這台主機專用，不進 git
+mkdir -p ~/docker-stacks/config/runtimes.d
+$EDITOR ~/docker-stacks/config/runtimes.d/gufo-35b.conf
+```
+
+覆寫檔會在 repo 的 profile **之後**被 source，只需寫要覆蓋的欄位：
+
+```bash
+CONTEXT="1048576"
+SESSIONS="1"
+MAX_TOKENS="262144"
+```
+
+`halopoint litellm render` 也會讀這份覆寫，所以 LiteLLM 宣告的
+`max_input_tokens` / `max_output_tokens` 會跟著該主機的實際設定走，不會出現
+「服務是 256K、LiteLLM 說 1M」的不一致。
+
+目前兩台的差異：
+
+| 項目 | Strix（repo 預設） | Gorgon（本機覆寫） |
+|---|---|---|
+| `gufo-35b` context × sessions | 4 × 256K | **1 × 1M** |
+| `gufo-35b` 輸出上限 | 65,536 | **262,144** |
+| KV 成本 | 20 GiB | 20 GiB（相同） |
+
 ## 每個 profile 可獨立調整的參數
 
 `runtimes.d/*.conf` 是**一條 profile 一個檔案**，`hp_render_compose` 只讀該檔案的値，
