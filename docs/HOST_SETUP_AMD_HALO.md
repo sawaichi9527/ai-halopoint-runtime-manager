@@ -15,16 +15,22 @@ Gorgon Halo 是 Strix Halo 的時脈/容量小改版，**ISA 相同**，所以 G
 
 ## BIOS
 
-把 iGPU 專用記憶體（UMA Frame Buffer / iGPU Memory Size）設為**最小值 512 MiB**，
+把 iGPU 專用記憶體（UMA Frame Buffer / iGPU Memory Size）設為 **BIOS 允許的最小值**，
 其餘交給 Linux 做動態 GTT。
 
-> 目前這台（`Mobius`）是 2 GiB。單模型可運作，但少 1.5 GiB 可用 GTT；
-> 依使用者決定，暫不變更，之後手動改 BIOS 即可。
+| 平台 | 實測最小值 | 說明 |
+|---|---:|---|
+| AMD 參考值 | 512 MiB | Gufo 文件建議 |
+| **Minisforum MS-S1 Max 395（BIOS v1.13）** | **1 GiB** | BIOS 選單最低只到 1 GiB，沒有 512 MiB 選項（v1.11 起如此，v1.13 相同） |
+
+任何大於最小值的設定（例如 2 GiB、4 GiB）都只是白白從 GTT 預算裡拿走同樣的容量，
+對 LLM 推論沒有好處——GTT 是動態的，模型需要多少就映射多少。
 
 檢查：
 
 ```bash
-cat /sys/class/drm/card*/device/mem_info_vram_total   # 512 MiB = 536870912
+cat /sys/class/drm/card*/device/mem_info_vram_total
+# 536870912 = 512 MiB；1073741824 = 1 GiB（MS-S1 Max 的最低值）
 ```
 
 ## 核心與韌體

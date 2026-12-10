@@ -7,7 +7,13 @@
 * **MINOR**：向後相容的新功能（新指令、新 profile、新引擎）
 * **PATCH**：修正、參數微調、文件
 
-## [Unreleased]
+'## [Unreleased]
+
+### Changed
+
+- BIOS UMA 的建議值改為「平台允許的最小值」：AMD 參考 512 MiB，但
+  Minisforum MS-S1 Max 395（BIOS v1.11／v1.13）最低只有 **1 GiB**；
+  `halopoint doctor` 對 ≤1024 MiB 視為 OK，不再要求 512 MiB。'
 
 ## [1.0.0] - 2026-12-10
 

@@ -3,7 +3,9 @@
 ## Current status
 
 `v1.0.0`（tag `v1.0.0`，commit `4b50d06`）。
-Strix Halo 單機、雙模型常駐、LiteLLM 為唯一對外入口。
+'Strix Halo 單機（Minisforum MS-S1 Max 395，BIOS **v1.13**）、雙模型常駐、
+LiteLLM 為唯一對外入口。BIOS UMA = **1 GiB**（該板最低值），VRAM total 實測
+`1073741824`；GTT 仍為 112 GiB（`114688` MiB）。'
 
 ```text
 1235  LiteLLM（API + /ui，Bearer）   127.0.0.1:5433 Postgres 16
@@ -57,19 +59,29 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `lmstu
    `max_tokens` 是否被 thinking 吃光（27b 預設 `xhigh`）。
 2. 決定是否刪除 `UD-Q4_K_M` 舊檔（Gufo 用不到；LM Studio 有自己一份）。
 3. 選用：`gufo-35b-deep`（固定 `high` 的 LiteLLM 別名）、`/usr/local/bin/halopoint`（非互動 SSH/cron）。
-4. BIOS UMA 2 GiB → 512 MiB（手動，非必要）。
+4. BIOS 已升級到 **v1.13** 並把 UMA 設為 **1 GiB**（該板最低值）；待主機驗證 VRAM=1073741824。
 5. 換版本時走 `halopoint models check|update|rollback` + `docs/MODEL_SWAP.md` 的檢查清單。
 
-## Validation evidence
+'## Validation evidence
 
-- Command: `./tests/lint.sh`
+**BIOS v1.13 重開機（2026-12-10）**
+
+- `cat /sys/class/drm/card1/device/mem_info_vram_total` → `1073741824`（1 GiB，平台最低值）
+- `mem_info_gtt_total` → `114688` MiB（112 GiB，GRUB 設定不受 BIOS 影響）
+- 開機後 `docker ps -a --filter name=halopoint` → **0 個容器**（`restart: "no"` 生效）
+- `halopoint doctor` → `[ OK ] BIOS UMA 已是 1024 MiB`、`[ OK ] GTT 大小足夠`、結果全部通過
+- `halopoint service up` → **86 秒**完成；`/health` healthy 4 個後端、`/ready` 1934/1935 皆 200
+- `halopoint smoke` 35b / 27b → PASS（`cache_n` 51 / 81）
+- 無 key 請求 → **401**
+
+- Command: `./tests/lint.sh`'
 - Executed at: 2026-12-10（session close）
 - Exit code: 0
 - Result: 全部通過（bash 語法、profile 欄位、`models.lock` 11 筆、全 LF、機密檔未被追蹤）
 
 - Command: `halopoint doctor`
 - Exit code: 0
-- Result: 全部通過（GTT 112 GiB、BIOS UMA 2 GiB 為已知 WARN、模型與 lock 正常）
+- Result: 全部通過（GTT 112 GiB；BIOS UMA 2 GiB 當時為 WARN，已於 BIOS 調為 1 GiB）
 
 - Command: `halopoint service status`
 - Result: `gufo-35b`、`gufo-27b` 皆 `running/ready`；litellm + postgres running；
@@ -85,8 +97,9 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `lmstu
 - Command: `halopoint version`
 - Result: `v1.0.0`，commit `4b50d06`
 
-- Test environment: Ubuntu 26.04.1 / kernel 7.0.0-48-generic / docker 29.10.1 /
-  compose 5.8.1 / GTT 112 GiB (114688 MiB) / BIOS UMA 2 GiB
+- Test environment: Minisforum MS-S1 Max 395，BIOS v1.13，Ubuntu 26.04.1 /
+  kernel 7.0.0-48-generic / docker 29.10.1 / compose 5.8.1 /
+  GTT 112 GiB (114688 MiB) / BIOS UMA 1 GiB (1073741824)
 - Model: SC117 Qwen4-35B-A3B abliterated UD-Q4_K_XL（`a61b6957…`，blk.40 = 2026-12-07 MTP）、
   huihui Qwen3.8-27B abliterated（`ebbc66b4…`）+ z-lab DFlash2（`1a25c568…`）
 - LiteLLM image: `docker.litellm.ai/berriai/litellm@sha256:fa0193a7d76e0c23df25d7dc1012724a18e833267242572001a7b470f4e1c982`
@@ -98,7 +111,7 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `lmstu
 
 ## Known issues
 
-- BIOS UMA 仍為 2 GiB（建議 512 MiB），屬主機層、需手動。
+- BIOS UMA：MS-S1 Max 395（BIOS v1.13）最低只能 1 GiB，沒有 512 MiB 選項；已設為 1 GiB 並驗證 VRAM=1073741824。
 - Gufo 不支援 KV cache 量化；KV 一律 f16，因此 context 與 host 記憶體直接相關。
 - `--cache-ram-bytes` 低於 8 GiB 會出現 `ram_budget_below_context`（256K 需約 6.7 GiB）。
 - 27B 為 dense：prefill 僅 35B 的 1/5，105K 冷 prompt 約 4 分鐘；decode 25.4 tok/s。

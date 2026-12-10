@@ -71,9 +71,9 @@ else
   fail "讀不到 mem_info_gtt_total"
 fi
 if (( vram_mib > 1024 )); then
-  warn "BIOS UMA 目前 ${vram_mib} MiB（建議 512 MiB，需手動改 BIOS 後重開機）"
+  warn "BIOS UMA 目前 ${vram_mib} MiB（可設最小值就設；MS-S1 Max 395 BIOS v1.11 最低只能 1 GiB）"
 else
-  ok "BIOS UMA 已是 ${vram_mib} MiB"
+  ok "BIOS UMA ${vram_mib} MiB（本平台 BIOS 允許的最小值；1 GiB 亦可接受）"
 fi
 echo
 
