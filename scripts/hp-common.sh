@@ -117,7 +117,8 @@ hp_load_profile() {
     : "${COMPOSE_FILE:?profile ${id} 缺少 COMPOSE_FILE}"
     HP_EXT_STACK_DIR="${STACK_DIR}"
     HP_EXT_COMPOSE_FILE="${STACK_DIR}/${COMPOSE_FILE}"
-    [[ -f "${HP_EXT_COMPOSE_FILE}" ]] || hp_die "找不到 compose：${HP_EXT_COMPOSE_FILE}"
+    HP_EXT_AVAILABLE=0
+    [[ -f "${HP_EXT_COMPOSE_FILE}" ]] && HP_EXT_AVAILABLE=1
     HP_BIND_ADDR="${BIND_ADDR:-${HOST_LAN_IP}}"
     HP_READY_URL="${HEALTH_URL:-http://${HP_BIND_ADDR}:${PORT}/}"
     HP_BASE_URL="http://${HP_BIND_ADDR}:${PORT}"
@@ -151,6 +152,7 @@ hp_load_profile() {
   HP_BASE_URL="http://${HP_BIND_ADDR}:${PORT}/v1"
   HP_READY_URL="http://${HP_BIND_ADDR}:${PORT}/ready"
   HP_KV_KIB_PER_TOKEN="${KV_KIB_PER_TOKEN:-20}"
+  HP_EXT_AVAILABLE=1
   HP_PID_FILE="${HP_STATE_DIR}/boot.${HP_PROFILE_ID}.pid"
 }
 
