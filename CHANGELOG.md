@@ -9,13 +9,20 @@
 
 ''## [Unreleased]
 
+## [1.1.0] - 2026-12-10
+
+支援第二個平台（Gorgon Halo 192 GB）與外部 stack 管理。
+
 ### Added
 
 - `ENGINE=compose`：包裝外部既有 stack（不改 compose、不改 project name）。
   `runtimes.d/comfyui.conf` 把 ComfyUI（`:8188`）納入 `use/stop/status/logs`。
 - `halopoint service down` 會一併停止 ComfyUI；`service up` 不會啟動它（刻意不對稱）。
 - LiteLLM 的 `lmstudio` 後端改為 `@HOST_LAN_IP@`，每台主機指向自己的 LM Studio。
-- 第二台主機（Gorgon Halo，192 GB）完成部署：BIOS UMA 1 GiB、GTT 160 GiB。'
+'- 第二台主機（Gorgon Halo 192 GB，`mobiusGorgonHalo` / `192.168.23.207`）完成部署：
+  BIOS UMA 1 GiB（平台最低）、GTT 160 GiB（`ttm.pages_limit=41943040`）、
+  模型以 rsync 從 Strix 複製（123 GB / 18 分 37 秒 / 117 MB/s）。
+- LiteLLM 每台主機各自一把 master key；`lmstudio` 後端指向本機。''
 
 ### Changed
 

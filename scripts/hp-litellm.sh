@@ -161,7 +161,7 @@ print("unhealthy:", [e.get("model") for e in d.get("unhealthy_endpoints",[])])' 
       printf '%-16s /ready=%s\n' "${u}" "$(curl -s -o /dev/null -w '%{http_code}' "http://${u}/ready" || echo err)"
     done
     printf '%-22s http=%s\n' "192.168.23.215:1234" "$(curl -s -o /dev/null -m 3 -w '%{http_code}' -H "Authorization: Bearer ${AEON_API_KEY:-}" "http://192.168.23.215:1234/v1/models" || echo timeout)"
-    printf '%-22s http=%s\n' "192.168.23.217:1234" "$(curl -s -o /dev/null -m 3 -w '%{http_code}' -H "Authorization: Bearer ${LM_API_TOKEN:-}" "http://192.168.23.217:1234/v1/models" || echo timeout)"
+    printf '%-22s http=%s\n' "${HOST_LAN_IP}:1234" "$(curl -s -o /dev/null -m 3 -w '%{http_code}' -H "Authorization: Bearer ${LM_API_TOKEN:-}" "http://${HOST_LAN_IP}:1234/v1/models" || echo timeout)"
     printf '%-22s http=%s\n' "192.168.23.161:1234" "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "http://192.168.23.161:1234/v1/models" || echo timeout)"
     ;;
   logs) docker logs -f --tail 100 "${LITELLM_CONTAINER}" ;;

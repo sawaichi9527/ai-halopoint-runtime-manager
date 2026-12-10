@@ -49,7 +49,11 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `lmstu
 - 文件分工：`USER_QUICKSTART.md`（4 個指令）、`AI_TROUBLESHOOTING.md`（AI runbook）、
   `MODEL_SWAP.md`、`LITELLM.md`；`AGENTS.md` 規定故障先讀 runbook。
 
-## In progress
+'- **Gorgon Halo（192.168.23.207）** 完成部署：BIOS UMA 1 GiB、GTT 160 GiB、123 GB 模型
+  以 rsync 自 Strix 複製、LLM + LiteLLM 上線、ComfyUI 以 `ENGINE=compose` 納管。
+  與 Strix 完全獨立，各自一把 LiteLLM master key。
+
+## In progress'
 
 - 無。
 
@@ -64,7 +68,22 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `lmstu
 
 '## Validation evidence
 
-**BIOS v1.13 重開機（2026-12-10）**
+'**Gorgon Halo 部署（2026-12-10）**
+
+- BIOS：UMA `Dedicated Graphics Memory` 由 160G → 1G（該板最低 0.5G，取 1G 與 Strix 一致）
+- 驗證：`MemTotal 187,530 MiB (183.1 GiB)`、`VRAM 1024 MiB`、`GTT 163,840 MiB (160.0 GiB)`
+- 模型：`rsync` 從 217 拉取 123 GB，13 個檔案，117 MB/s，18 分 37 秒
+- `halopoint models verify`：11 個檔案全部 OK（46.6 秒，之後快取）
+- 首次 `service up` **37 分 9 秒**——幾乎都花在從 ghcr.io 拉 `gufo-runtime` 映像；
+  模型載入本身 `load_completed` 35b 36.7 s、27b 25.8 s
+- 驗證：`service status` 兩條 Gufo `running/ready`、LiteLLM + Postgres running、
+  ComfyUI `running/ready`（`:8188` = 200）
+- `smoke` 35b / 27b：PASS（`cache_n` 51 / 81）
+- `capabilities` 35b / 27b：各 4/4
+- 無 key → **401**；`/v1/models` → `gufo-35b, gufo-27b, aeon, lmstudio, bbu`
+- LiteLLM `lmstudio` 後端 = `http://192.168.23.207:1234/v1`（本機，已參數化）
+
+**Strix BIOS v1.13 重開機（2026-12-10）**'
 
 - `cat /sys/class/drm/card1/device/mem_info_vram_total` → `1073741824`（1 GiB，平台最低值）
 - `mem_info_gtt_total` → `114688` MiB（112 GiB，GRUB 設定不受 BIOS 影響）

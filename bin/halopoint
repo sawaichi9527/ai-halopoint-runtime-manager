@@ -257,14 +257,6 @@ case "${cmd}" in
         ;;
       status)
         "${BIN_DIR}/halopoint" list
-        if hp_profile_exists comfyui; then
-          (
-            hp_load_profile comfyui
-            printf '%-22s %-8s %-6s %-10s %-8s %s\n' \
-              "${HP_PROFILE_ID}" "${HP_ENGINE}" "${HP_MODE}" "-" "-" \
-              "$(hp_container_state)/$(curl -s -o /dev/null -m 2 -w '%{http_code}' "${HP_READY_URL}" || echo err)"
-          )
-        fi
         echo
         "${HP_SCRIPTS_DIR}/hp-litellm.sh" status
         echo
