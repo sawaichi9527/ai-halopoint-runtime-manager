@@ -103,13 +103,39 @@ hp_load_profile() {
   # shellcheck source=/dev/null
   source "${f}"
 
+  HP_PROFILE_ID="${RUNTIME_ID:?profile ${id} 缺少 RUNTIME_ID}"
+  HP_PROFILE_NAME="${DISPLAY_NAME:-${RUNTIME_ID}}"
+  HP_ENGINE="${ENGINE:-gufo}"
+  HP_MODE="${MODE:-exclusive}"
+  HP_CONTAINER="halopoint-${HP_PROFILE_ID}"
+  HP_PROJECT="halopoint-${HP_PROFILE_ID}"
+  HP_LOG_DIR="${HP_LOG_ROOT}/halopoint-${HP_PROFILE_ID}"
+
+  if [[ "${HP_ENGINE}" == "compose" ]]; then
+    # 外部既有 stack：直接用它的 compose 與目錄，不改 project name
+    : "${STACK_DIR:?profile ${id} 缺少 STACK_DIR}"
+    : "${COMPOSE_FILE:?profile ${id} 缺少 COMPOSE_FILE}"
+    HP_EXT_STACK_DIR="${STACK_DIR}"
+    HP_EXT_COMPOSE_FILE="${STACK_DIR}/${COMPOSE_FILE}"
+    [[ -f "${HP_EXT_COMPOSE_FILE}" ]] || hp_die "找不到 compose：${HP_EXT_COMPOSE_FILE}"
+    HP_BIND_ADDR="${BIND_ADDR:-${HOST_LAN_IP}}"
+    HP_READY_URL="${HEALTH_URL:-http://${HP_BIND_ADDR}:${PORT}/}"
+    HP_BASE_URL="http://${HP_BIND_ADDR}:${PORT}"
+    HP_STACK_DIR="${STACK_DIR}"
+    HP_CACHE_DIR=""
+    HP_COMPOSE_FILE="${HP_EXT_COMPOSE_FILE}"
+    HP_ENV_FILE=""
+    HP_MODEL_DIR=""; HP_MODEL_PATH=""; HP_MMPROJ_PATH=""; HP_DFLASH_PATH=""
+    HP_KV_KIB_PER_TOKEN=0
+    HP_PID_FILE="${HP_STATE_DIR}/boot.${HP_PROFILE_ID}.pid"
+    return 0
+  fi
+
   local k
   for k in "${HP_PROFILE_REQUIRED[@]}"; do
     [[ -n "${!k:-}" ]] || hp_die "profile ${id} 缺少必填欄位 ${k}"
   done
 
-  HP_PROFILE_ID="${RUNTIME_ID}"
-  HP_PROFILE_NAME="${DISPLAY_NAME}"
   HP_MODEL_DIR="${MODEL_ROOT}/${MODEL_SUBDIR}"
   HP_MODEL_PATH="${HP_MODEL_DIR}/${MODEL_FILE}"
   HP_MMPROJ_PATH=""
@@ -121,15 +147,10 @@ hp_load_profile() {
   HP_CACHE_DIR="${HP_STACK_DIR}/cache"
   HP_COMPOSE_FILE="${HP_STACK_DIR}/docker-compose.yml"
   HP_ENV_FILE="${HP_STACK_DIR}/.env"
-  HP_LOG_DIR="${HP_LOG_ROOT}/halopoint-${HP_PROFILE_ID}"
-  HP_CONTAINER="halopoint-${HP_PROFILE_ID}"
-  HP_PROJECT="halopoint-${HP_PROFILE_ID}"
   HP_BIND_ADDR="${BIND_ADDR:-${HOST_LAN_IP}}"
   HP_BASE_URL="http://${HP_BIND_ADDR}:${PORT}/v1"
   HP_READY_URL="http://${HP_BIND_ADDR}:${PORT}/ready"
   HP_KV_KIB_PER_TOKEN="${KV_KIB_PER_TOKEN:-20}"
-  HP_MODE="${MODE:-exclusive}"
-  HP_ENGINE="${ENGINE}"
   HP_PID_FILE="${HP_STATE_DIR}/boot.${HP_PROFILE_ID}.pid"
 }
 
@@ -144,7 +165,20 @@ hp_require_docker() {
 
 hp_compose() { docker compose -p "${HP_PROJECT}" -f "${HP_COMPOSE_FILE}" "$@"; }
 
+# 外部 stack（ENGINE=compose）：不要改 project name，沿用目錄名
+hp_ext_project() { basename "${HP_EXT_STACK_DIR}"; }
+hp_ext_compose() {
+  docker compose --project-directory "${HP_EXT_STACK_DIR}" -f "${HP_EXT_COMPOSE_FILE}" "$@"
+}
+
 hp_container_state() {
+  if [[ "${HP_ENGINE}" == "compose" ]]; then
+    local st
+    st="$(docker ps -a --filter "label=com.docker.compose.project=$(hp_ext_project)" \
+          --format '{{.State}}' 2>/dev/null | head -1)"
+    echo "${st:-absent}"
+    return
+  fi
   docker inspect -f '{{.State.Status}}' "${HP_CONTAINER}" 2>/dev/null || echo "absent"
 }
 

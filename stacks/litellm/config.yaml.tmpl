@@ -46,7 +46,7 @@ model_list:
   - model_name: lmstudio
     litellm_params:
       model: openai/@LM_MODEL_ID@
-      api_base: http://192.168.23.217:1234/v1
+      api_base: http://@HOST_LAN_IP@:1234/v1
       api_key: os.environ/LM_API_TOKEN
 
   - model_name: bbu

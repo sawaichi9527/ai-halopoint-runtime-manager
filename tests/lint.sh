@@ -53,17 +53,27 @@ for p in runtimes.d/*.conf; do
     set +u
     # shellcheck source=/dev/null
     source "./${p}"
-    for k in "${required[@]}"; do
-      if [[ -z "${!k:-}" ]]; then
-        echo "[FAIL] ${p}: 缺少 ${k}"
+    if [[ "${ENGINE:-gufo}" == "compose" ]]; then
+      for k in RUNTIME_ID ENGINE DISPLAY_NAME STACK_DIR COMPOSE_FILE PORT; do
+        [[ -n "${!k:-}" ]] || echo "[FAIL] ${p}: 缺少 ${k}"
+      done
+      [[ "${PORT:-}" =~ ^[0-9]+$ ]] || echo "[FAIL] ${p}: PORT 不是數字（${PORT:-}）"
+      if [[ "${COMPOSE_FILE:-}" == /* || "${COMPOSE_FILE:-}" == *".."* ]]; then
+        echo "[FAIL] ${p}: COMPOSE_FILE 應為相對於 STACK_DIR 的路徑（現在是 ${COMPOSE_FILE:-}）"
       fi
-    done
-    for k in CONTEXT SESSIONS PORT CACHE_RAM_BYTES CACHE_DISK_BYTES; do
-      v="${!k:-}"
-      [[ "${v}" =~ ^[0-9]+$ ]] || echo "[FAIL] ${p}: ${k} 不是數字（${v}）"
-    done
-    if [[ "${MODEL_FILE}" == /* || "${MODEL_FILE}" == *".."* ]]; then
-      echo "[FAIL] ${p}: MODEL_FILE 必須是相對於 MODEL_SUBDIR 的路徑（現在是 ${MODEL_FILE}）"
+    else
+      for k in "${required[@]}"; do
+        if [[ -z "${!k:-}" ]]; then
+          echo "[FAIL] ${p}: 缺少 ${k}"
+        fi
+      done
+      for k in CONTEXT SESSIONS PORT CACHE_RAM_BYTES CACHE_DISK_BYTES; do
+        v="${!k:-}"
+        [[ "${v}" =~ ^[0-9]+$ ]] || echo "[FAIL] ${p}: ${k} 不是數字（${v}）"
+      done
+      if [[ "${MODEL_FILE}" == /* || "${MODEL_FILE}" == *".."* ]]; then
+        echo "[FAIL] ${p}: MODEL_FILE 必須是相對於 MODEL_SUBDIR 的路徑（現在是 ${MODEL_FILE}）"
+      fi
     fi
   ) | tee /tmp/hp_lint_profile
   if [[ -s /tmp/hp_lint_profile ]]; then

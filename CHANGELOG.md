@@ -7,7 +7,15 @@
 * **MINOR**：向後相容的新功能（新指令、新 profile、新引擎）
 * **PATCH**：修正、參數微調、文件
 
-'## [Unreleased]
+''## [Unreleased]
+
+### Added
+
+- `ENGINE=compose`：包裝外部既有 stack（不改 compose、不改 project name）。
+  `runtimes.d/comfyui.conf` 把 ComfyUI（`:8188`）納入 `use/stop/status/logs`。
+- `halopoint service down` 會一併停止 ComfyUI；`service up` 不會啟動它（刻意不對稱）。
+- LiteLLM 的 `lmstudio` 後端改為 `@HOST_LAN_IP@`，每台主機指向自己的 LM Studio。
+- 第二台主機（Gorgon Halo，192 GB）完成部署：BIOS UMA 1 GiB、GTT 160 GiB。'
 
 ### Changed
 

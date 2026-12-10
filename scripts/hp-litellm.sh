@@ -49,7 +49,8 @@ render() {
   mkdir -p "${LITELLM_DIR}"
   chmod 700 "${LITELLM_DIR}"
 
-  sed "s/@LM_MODEL_ID@/${LM_MODEL_ID:-qwen4-35b-a3b-abliterated-ud}/" \
+  sed -e "s/@LM_MODEL_ID@/${LM_MODEL_ID:-qwen4-35b-a3b-abliterated-ud}/" \
+      -e "s/@HOST_LAN_IP@/${HOST_LAN_IP}/" \
     "${HP_REPO}/stacks/litellm/config.yaml.tmpl" > "${LITELLM_DIR}/config.yaml"
   chmod 644 "${LITELLM_DIR}/config.yaml"   # 容器以非 root 執行；此檔只含 model_list，無金鑰
 
