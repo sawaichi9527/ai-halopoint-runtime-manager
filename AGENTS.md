@@ -77,11 +77,14 @@ halopoint bench        # 需服務已啟動
 ## 專案特定備註
 
 - 平台：Linux（Ubuntu 26.04）+ Docker；腳本一律 bash。
-- 主機：`halopoint`（`192.168.23.217`，使用者 `eye`），以 SSH 金鑰登入。
+- 主機：`halopoint`（`192.168.23.217`）與 `halopoint-207`（`192.168.23.207`），皆以 SSH 金鑰登入。
+- Strix Halo：GTT 112 GiB（`gttsize=114688`）、BIOS UMA 1 GiB（v1.13）；
+  Gorgon Halo：GTT 160 GiB（`ttm.pages_limit=41943040`）、BIOS UMA 1 GiB。
+- 單機設定差異走 `~/docker-stacks/config/runtimes.d/<id>.conf` 覆寫，不改 repo。
 - 模型在 nvme0（`/mnt/m88/halopoint_models`，冷資料），快取在 nvme1（`~/docker-stacks`）。
 - `/mnt/m88/ai_models` 屬於 LM Studio，**不改動、不刪除**；只可作一次性唯讀複製來源。
 - Gufo 沒有認證：port 只綁 `HOST_LAN_IP`，不可改 0.0.0.0。
-- 目前 GTT 為 100 GiB、BIOS UMA 2 GiB；使用者決定暫不調整。
+- GTT 與 UMA 依主機而異（見上）；不要假設兩台相同。
 - 專案不做開機常駐；不要新增 systemd unit 或 `unless-stopped`，除非使用者明確要求。
 - **不要在 `~/` 留下散檔**：暫存腳本放 `/tmp`，需要保留的備份放
   `~/docker-stacks/backups/`，長期產物放 `~/docker-stacks/`。任務結束前檢查
