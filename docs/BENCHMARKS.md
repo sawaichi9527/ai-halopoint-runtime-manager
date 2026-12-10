@@ -219,7 +219,35 @@ HP_BENCH_TOKENS=512 halopoint bench
 * Strix **單模型**時 35b C4 為 197.5；共存降到 163（並存成本 −18%）。
 * C3 的 run-to-run 波動約 6–7%；C1/C2/C4 大多在 3% 以內。
 
-'## Gorgon 專屬：1 × 1M context（2026-12-10）
+''## Gorgon 專屬：4 × 1M context（2026-12-10）
+
+主機覆寫 `~/docker-stacks/config/runtimes.d/gufo-35b.conf`：
+`CONTEXT=1048576`、`SESSIONS=4`、`MAX_TOKENS=262144`。KV 名目值 80 GiB，
+實測載入時 `state_reserved=58,412 MiB`、`state_mapped=2,904 MiB`（lazy commit）。
+
+| 指標 | 4 × 256K（先前） | **4 × 1M（現在）** |
+|---|---:|---:|
+| `gufo-35b` C1 | 86.5 | 84.6 |
+| C2 | 131.5 | 111.0 |
+| C3 | 159.4 | 129.5 |
+| C4 | **195.5** | 165.4 |
+| 總 context 容量 | 1M tokens | **4M tokens** |
+| GTT used | 68.2 GiB | 70.6 GiB |
+| MemAvailable | 97 GiB | 98.7 GiB |
+
+取捨：容量 ×4，C4 併發吞吐 −15%，單路（C1）幾乎不變。
+若之後以「多路短對話」為主，可切回 4×256K；以「單人長上下文」為主則 4×1M 明顯有利。
+
+其他驗證：
+
+| 項目 | 結果 |
+|---|---|
+| `/props` | `n_ctx=1048576`、`slots=4`、`max_tokens=262144` |
+| LiteLLM | `max_input=1048576`、`max_output=262144` |
+| 長上下文 | `prompt_n=288,060`（超過舊 256K）、prefill 105.1 s → 2,740 tok/s |
+| `smoke` / `capabilities` | PASS / 4 of 4 |
+
+### 舊紀錄：1 × 1M（已被 4 × 1M 取代）'
 
 主機覆寫 `~/docker-stacks/config/runtimes.d/gufo-35b.conf`：
 `CONTEXT=1048576`、`SESSIONS=1`、`MAX_TOKENS=262144`。

@@ -65,9 +65,10 @@ MAX_TOKENS="262144"
 
 | 項目 | Strix（repo 預設） | Gorgon（本機覆寫） |
 |---|---|---|
-| `gufo-35b` context × sessions | 4 × 256K | **1 × 1M** |
+| `gufo-35b` context × sessions | 4 × 256K | **4 × 1M** |
 | `gufo-35b` 輸出上限 | 65,536 | **262,144** |
-| KV 成本 | 20 GiB | 20 GiB（相同） |
+'| KV 成本 | 20 GiB | **80 GiB**（1M × 20 KiB × 4，lazy commit；實測 reserved 57 GiB） |
+| C4 併發吞吐 | 163 tok/s | 165 tok/s（4×256K 時為 195） |'
 
 ## 每個 profile 可獨立調整的參數
 
