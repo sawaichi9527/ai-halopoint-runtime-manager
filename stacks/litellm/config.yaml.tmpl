@@ -17,9 +17,9 @@ model_list:
       api_base: http://127.0.0.1:1934/v1
       api_key: unused
     model_info:
-      max_input_tokens: 262144
-      max_output_tokens: 65536        # ctx 的 1/4；輸入+輸出共用 262144
-      max_tokens: 262144
+      max_input_tokens: @GUFO35_CTX@
+      max_output_tokens: @GUFO35_MAXTOK@   # 由 profile 決定，各平台可不同
+      max_tokens: @GUFO35_CTX@
       supports_vision: true
       supports_function_calling: true
       supports_reasoning: true
@@ -30,9 +30,9 @@ model_list:
       api_base: http://127.0.0.1:1935/v1
       api_key: unused
     model_info:
-      max_input_tokens: 262144
-      max_output_tokens: 65536
-      max_tokens: 262144
+      max_input_tokens: @GUFO27_CTX@
+      max_output_tokens: @GUFO27_MAXTOK@
+      max_tokens: @GUFO27_CTX@
       supports_vision: true
       supports_function_calling: true
       supports_reasoning: true

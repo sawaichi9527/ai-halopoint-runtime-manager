@@ -44,13 +44,33 @@ require_env() {
   : "${POSTGRES_PASSWORD:?litellm.env 缺少 POSTGRES_PASSWORD}"
 }
 
+profile_field() {
+  # profile_field <id> <VAR>：讀 repo profile，再套用主機覆寫
+  (
+    set +u
+    # shellcheck disable=SC1090
+    source "${HP_REPO}/runtimes.d/$1.conf"
+    ov="${STACK_ROOT}/config/runtimes.d/$1.conf"
+    # shellcheck disable=SC1090
+    [[ -f "${ov}" ]] && source "${ov}"
+    printf '%s' "${!2:-}"
+  )
+}
+
 render() {
   require_env
   mkdir -p "${LITELLM_DIR}"
   chmod 700 "${LITELLM_DIR}"
 
+  local g35ctx g35max g27ctx g27max
+  g35ctx="$(profile_field gufo-35b CONTEXT)"; g35max="$(profile_field gufo-35b MAX_TOKENS)"
+  g27ctx="$(profile_field gufo-27b CONTEXT)"; g27max="$(profile_field gufo-27b MAX_TOKENS)"
+  : "${g35ctx:=262144}" "${g35max:=65536}" "${g27ctx:=262144}" "${g27max:=65536}"
+
   sed -e "s/@LM_MODEL_ID@/${LM_MODEL_ID:-qwen4-35b-a3b-abliterated-ud}/" \
       -e "s/@HOST_LAN_IP@/${HOST_LAN_IP}/" \
+      -e "s/@GUFO35_CTX@/${g35ctx}/" -e "s/@GUFO35_MAXTOK@/${g35max}/" \
+      -e "s/@GUFO27_CTX@/${g27ctx}/" -e "s/@GUFO27_MAXTOK@/${g27max}/" \
     "${HP_REPO}/stacks/litellm/config.yaml.tmpl" > "${LITELLM_DIR}/config.yaml"
   chmod 644 "${LITELLM_DIR}/config.yaml"   # 容器以非 root 執行；此檔只含 model_list，無金鑰
 

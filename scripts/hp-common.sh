@@ -103,6 +103,16 @@ hp_load_profile() {
   # shellcheck source=/dev/null
   source "${f}"
 
+  # 主機專屬覆寫（不進 git）：~/docker-stacks/config/runtimes.d/<id>.conf
+  local override="${STACK_ROOT}/config/runtimes.d/${id}.conf"
+  if [[ -f "${override}" ]]; then
+    # shellcheck source=/dev/null
+    source "${override}"
+    HP_PROFILE_OVERRIDE=1
+  else
+    HP_PROFILE_OVERRIDE=0
+  fi
+
   HP_PROFILE_ID="${RUNTIME_ID:?profile ${id} 缺少 RUNTIME_ID}"
   HP_PROFILE_NAME="${DISPLAY_NAME:-${RUNTIME_ID}}"
   HP_ENGINE="${ENGINE:-gufo}"
