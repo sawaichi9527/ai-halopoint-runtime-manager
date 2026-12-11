@@ -13,7 +13,8 @@ LiteLLM 為唯一對外入口。BIOS UMA = **1 GiB**（該板最低值），VRAM
 1935  gufo-27b  Qwen3.8-27B abliterated    1×256K  DFlash2
 ```
 
-fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `lmstudio`（互斥）→ `bbu`（192.168.23.161:1234）。
+fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `bbu`（192.168.23.161:1234）。
+同機 LM Studio **不在** `model_list`（2026-12-11 移除，理由見 `docs/LITELLM.md`）。
 
 ## Completed
 
@@ -96,6 +97,10 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `lmstu
 - `capabilities` 35b / 27b：各 4/4
 - 無 key → **401**；`/v1/models` → `gufo-35b, gufo-27b, aeon, lmstudio, bbu`
 - LiteLLM `lmstudio` 後端 = `http://192.168.23.207:1234/v1`（本機，已參數化）
+
+> 2026-12-11 更新：`lmstudio` 已從 `model_list` 與 fallback 鏈移除；上面這行只描述
+> 當時的狀態。原因：`background_health_checks` 每 30 秒對每個後端送一次 chat
+> completion，會讓沒在用的 LM Studio 一直被 JIT 載入並被 token-monitor 記成用量。
 
 **Strix BIOS v1.13 重開機（2026-12-10）**'
 

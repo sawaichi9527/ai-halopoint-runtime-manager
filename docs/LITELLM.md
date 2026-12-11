@@ -14,7 +14,6 @@ clients ──► LiteLLM 192.168.23.217:1235  (API + /ui)
               ├─ gufo-35b   127.0.0.1:1934   本機 Qwen4-35B-A3B（4×256K, MTP）
               ├─ gufo-27b   127.0.0.1:1935   本機 Qwen3.8-27B（1×256K, DFlash2）
               ├─ aeon       192.168.23.215:1234   GB10 叢集（model id `aeon`，1M ctx）
-              ├─ lmstudio   192.168.23.217:1234   同機 LM Studio（與 Gufo 互斥）
               └─ bbu        192.168.23.161:1234   小算力（model id 是完整 gguf 路徑）
 ```
 
@@ -38,11 +37,11 @@ clients ──► LiteLLM 192.168.23.217:1235  (API + /ui)
 
 | 檢查 | 結果 |
 |---|---|
-| `/health` | 200；healthy = `gufo-35b`、`gufo-27b`、`aeon`、`bbu`；unhealthy = `lmstudio`（未啟動，預期） |
+| `/health` | 200；healthy = `gufo-35b`、`gufo-27b`、`aeon`、`bbu` |
 | 錯 key | **401**（0.01 s） |
 | 正確 key + `model=gufo-35b` | 200，`model=gufo-35b`，0.30 s |
 | 正確 key + `model=gufo-27b` | 200，`model=gufo-27b`，0.76 s |
-| `GET /v1/models` | `gufo-35b, gufo-27b, aeon, lmstudio, bbu` |
+| `GET /v1/models` | `gufo-35b, gufo-27b, aeon, bbu` |
 | `/ui` | 307（導向登入） |
 | **fallback**：停掉 `gufo-35b` | 同一個請求 → **`model=aeon`**，3.41 s |
 | **恢復**：重啟 `gufo-35b` 後 20 s | 回到 **`model=gufo-35b`**，0.30 s |
@@ -57,7 +56,7 @@ halopoint litellm logs
 halopoint litellm stop       # 保留 pgdata
 ```
 
-'## 重啟策略（重要）
+## 重啟策略（重要）
 
 LiteLLM 與 Postgres 都是 **`restart: "no"`**：開機或 Docker 重啟時**不會**自動起來。
 
@@ -67,12 +66,12 @@ LiteLLM 與 Postgres 都是 **`restart: "no"`**：開機或 Docker 重啟時**�
 
 Gufo 端維持 `on-failure:3`（GPU hang 會自癒，但重開機不會自己起來）。
 
-## fallback 行為'
+## fallback 行為
 
 ```yaml
 fallbacks:
-  gufo-35b: [aeon, lmstudio, bbu]
-  gufo-27b: [aeon, lmstudio, bbu]
+  gufo-35b: [aeon, bbu]
+  gufo-27b: [aeon, bbu]
 context_window_fallbacks:
   gufo-27b: [aeon]
 ```
@@ -83,11 +82,23 @@ context_window_fallbacks:
   健康後下一個請求就回到主線；`cooldown_time=60` 是被動保險。
 * `request_timeout: 900`：27B 的 105K prefill 實測 249 秒，不能設太短。
 
+## 為什麼不再把同機 LM Studio 列入 `model_list`
+
+`background_health_checks` 會對 `model_list` 的**每一個**後端每 30 秒送一次
+`chat/completions`（`max_tokens=16`）。把同機 LM Studio 列進來會造成：
+
+* 即使沒人使用，LM Studio 也會被健康檢查觸發 JIT 載入並一直保溫（約 13 GB RSS）。
+* 每天約 2,880 次探測請求、約 3 萬 output tokens；`token-monitor` 會把它算成
+  LM Studio 用量，形成「沒在用卻有微幅用量」的假象。
+* 同機 LM Studio 與 Gufo 共用 GTT，本來就不適合當自動 fallback。
+
+因此 `lmstudio` 已從 `model_list` 與 fallback 鏈移除；需要人工比對時，
+直接用 LM Studio 自己的 `:1234`，不經過 LiteLLM。
+
 ## 已知限制
 
 | 限制 | 說明 |
 |---|---|
-| LM Studio 同機 | **與 Gufo 互斥**（同一塊 GTT，不可能同時載入）。因此它只是「Gufo 掛掉、且你手動啟動 LM Studio」時的人工備援；Gufo 正常時這一步會立刻連線失敗並跳到下一個 |
 | aeon 的 model id | 固定 `aeon`（`/v1/models` 只回這一筆，1,048,576 ctx）；實際跑哪條 lane 由 GB10 叢集決定 |
 | BBU 的 model id | 它是 llama-server 的完整路徑：`openai//home/sqa/ai-plug/models/LFM3-Omni-2B-Abliter8-Q4_K_M.gguf`；`Authorization` 不驗證，`BBU_API_KEY` 只是佔位 |
 | UI 需要 DB | 沒有 Postgres 時 UI 不能管理 key |

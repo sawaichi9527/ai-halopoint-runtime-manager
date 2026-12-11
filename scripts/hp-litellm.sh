@@ -36,7 +36,7 @@ require_env() {
   mkdir -p \"$(dirname "${LITELLM_ENV}")\"
   cp ${HP_REPO}/config/litellm.env.example ${LITELLM_ENV}
   chmod 600 ${LITELLM_ENV}
-  # 填好 LITELLM_MASTER_KEY / LITELLM_SALT_KEY / POSTGRES_PASSWORD / AEON_API_KEY / LM_API_TOKEN"
+  # 填好 LITELLM_MASTER_KEY / LITELLM_SALT_KEY / POSTGRES_PASSWORD / AEON_API_KEY"
   # shellcheck disable=SC1090
   set -a; source "${LITELLM_ENV}"; set +a
   : "${LITELLM_MASTER_KEY:?litellm.env 缺少 LITELLM_MASTER_KEY}"
@@ -67,9 +67,7 @@ render() {
   g27ctx="$(profile_field gufo-27b CONTEXT)"; g27max="$(profile_field gufo-27b MAX_TOKENS)"
   : "${g35ctx:=262144}" "${g35max:=65536}" "${g27ctx:=262144}" "${g27max:=65536}"
 
-  sed -e "s/@LM_MODEL_ID@/${LM_MODEL_ID:-qwen4-35b-a3b-abliterated-ud}/" \
-      -e "s/@HOST_LAN_IP@/${HOST_LAN_IP}/" \
-      -e "s/@GUFO35_CTX@/${g35ctx}/" -e "s/@GUFO35_MAXTOK@/${g35max}/" \
+  sed -e "s/@GUFO35_CTX@/${g35ctx}/" -e "s/@GUFO35_MAXTOK@/${g35max}/" \
       -e "s/@GUFO27_CTX@/${g27ctx}/" -e "s/@GUFO27_MAXTOK@/${g27max}/" \
     "${HP_REPO}/stacks/litellm/config.yaml.tmpl" > "${LITELLM_DIR}/config.yaml"
   chmod 644 "${LITELLM_DIR}/config.yaml"   # 容器以非 root 執行；此檔只含 model_list，無金鑰
@@ -117,7 +115,6 @@ services:
       LITELLM_MASTER_KEY: \${LITELLM_MASTER_KEY}
       LITELLM_SALT_KEY: \${LITELLM_SALT_KEY}
       AEON_API_KEY: \${AEON_API_KEY}
-      LM_API_TOKEN: \${LM_API_TOKEN}
       BBU_API_KEY: \${BBU_API_KEY}
     volumes:
       - ./config.yaml:/app/config.yaml:ro
@@ -181,7 +178,6 @@ print("unhealthy:", [e.get("model") for e in d.get("unhealthy_endpoints",[])])' 
       printf '%-16s /ready=%s\n' "${u}" "$(curl -s -o /dev/null -w '%{http_code}' "http://${u}/ready" || echo err)"
     done
     printf '%-22s http=%s\n' "192.168.23.215:1234" "$(curl -s -o /dev/null -m 3 -w '%{http_code}' -H "Authorization: Bearer ${AEON_API_KEY:-}" "http://192.168.23.215:1234/v1/models" || echo timeout)"
-    printf '%-22s http=%s\n' "${HOST_LAN_IP}:1234" "$(curl -s -o /dev/null -m 3 -w '%{http_code}' -H "Authorization: Bearer ${LM_API_TOKEN:-}" "http://${HOST_LAN_IP}:1234/v1/models" || echo timeout)"
     printf '%-22s http=%s\n' "192.168.23.161:1234" "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "http://192.168.23.161:1234/v1/models" || echo timeout)"
     ;;
   logs) docker logs -f --tail 100 "${LITELLM_CONTAINER}" ;;

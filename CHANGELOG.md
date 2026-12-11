@@ -7,7 +7,17 @@
 * **MINOR**：向後相容的新功能（新指令、新 profile、新引擎）
 * **PATCH**：修正、參數微調、文件
 
-''''## [Unreleased]
+## [Unreleased]
+
+### Removed
+
+- LiteLLM 的 `lmstudio` 後端已從 `model_list` 與 fallback 鏈移除
+  （`gufo-35b` / `gufo-27b` → `aeon` → `bbu`），`litellm.env` 不再需要
+  `LM_API_TOKEN` / `LM_MODEL_ID`。
+  原因：`background_health_checks` 每 30 秒對 `model_list` 的每個後端送一次
+  `chat/completions`（`max_tokens=16`），把同機 LM Studio 列進來會讓它被 JIT
+  載入並持續保溫（約 13 GB RSS），且每天約 2,880 次探測會被 `token-monitor`
+  記成 LM Studio 用量（2026-12-11 實測：1,095 次 ≈ 31K tokens）。
 
 ## [1.2.1] - 2026-12-10
 
@@ -16,7 +26,7 @@
 - Gorgon 的 `gufo-35b` 實際是 **4 × 1M**（4 sessions，每路原生 1M），
   不是 1.2.0 記錄的 1 × 1M；輸出上限 262,144 不變。
   實測：`slots=4`、`ctx=1048576`、`state_reserved=58,412 MiB`、
-  C4 165.4 tok/s（4×256K 時為 195.5，容量 1M → 4M tokens）。'
+  C4 165.4 tok/s（4×256K 時為 195.5，容量 1M → 4M tokens）。
 
 ## [1.2.0] - 2026-12-10
 

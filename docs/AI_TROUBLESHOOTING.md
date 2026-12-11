@@ -28,8 +28,8 @@
 | gufo-35b-df2 / -stock | 1936 / 1937 | A/B 用，`exclusive` | `on-failure:3` |
 
 * 對外 `gufo-35b` / `gufo-27b` 是 **LiteLLM 的別名**，不是 Gufo 的 port。
-* fallback 鏈：`gufo-35b`、`gufo-27b` → `aeon`（192.168.23.215:1234）→ `lmstudio`
-  （同機 1234，與 Gufo 互斥）→ `bbu`（192.168.23.161:1234）。
+* fallback 鏈：`gufo-35b`、`gufo-27b` → `aeon`（192.168.23.215:1234）→ `bbu`
+  （192.168.23.161:1234）。同機 LM Studio 不在鏈上（見 `docs/LITELLM.md`）。
 * **重開機後什麼都不會自動起**，必須 `halopoint service up`。
 
 相關檔案：
@@ -101,7 +101,8 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:1934/ready   # 1935 �
 
 * `000` → 該 Gufo 沒跑：`halopoint use gufo-35b`。
 * `503` → 載入中或 device_lost：看 §3.1／§3.2。
-* `lmstudio` 一直 unhealthy 是**正常**（與 Gufo 互斥）。
+* `/health` 只會列出 `gufo-35b`、`gufo-27b`、`aeon`、`bbu`；同機 LM Studio 已不在
+  `model_list`，不會再出現 `lmstudio` 的 unhealthy 項目。
 
 ### 3.4 客戶端 401
 

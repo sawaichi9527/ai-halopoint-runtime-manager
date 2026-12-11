@@ -4,6 +4,8 @@
 > Gufo 移到 `127.0.0.1:1934`（35b）與 `1935`（27b）。
 > 本文件保留設計理由與當時的決策過程；實際設定見 `docs/LITELLM.md`。
 > fallback 已實測：停掉 35b → 請求落到 `aeon`（3.41 s）；恢復後 20 s 內回到主線。
+> **2026-12-11 更新**：同機 `lmstudio` 已從 `model_list` 與 fallback 鏈移除，
+> 現在是 `gufo-35b` / `gufo-27b` → `aeon` → `bbu`（理由見 `docs/LITELLM.md`）。
 
 ## 為什麼用 LiteLLM 而不是 Caddy
 

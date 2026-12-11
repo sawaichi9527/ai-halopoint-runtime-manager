@@ -5,8 +5,11 @@
 #   gufo-35b  127.0.0.1:1934   （本機 Gufo，worker）
 #   gufo-27b  127.0.0.1:1935   （本機 Gufo，architect）
 #   aeon      192.168.23.215:1234
-#   lmstudio  192.168.23.217:1234
 #   bbu       192.168.23.161:1234（model id 是完整 gguf 路徑）
+#
+# 注意：本機 LM Studio（:1234）刻意不列入。背景健康檢查會對 model_list
+# 的每一個後端每 30 秒送一次 chat completion；列進來會讓「沒在用的 LM Studio」
+# 持續載入模型、也讓 token-monitor 誤記 LM Studio 用量。
 #
 # 金鑰一律用 os.environ/*，實際值在 ~/docker-stacks/config/litellm.env（600）
 # =====================================================================
@@ -43,12 +46,6 @@ model_list:
       api_base: http://192.168.23.215:1234/v1
       api_key: os.environ/AEON_API_KEY
 
-  - model_name: lmstudio
-    litellm_params:
-      model: openai/@LM_MODEL_ID@
-      api_base: http://@HOST_LAN_IP@:1234/v1
-      api_key: os.environ/LM_API_TOKEN
-
   - model_name: bbu
     litellm_params:
       model: openai//home/sqa/ai-plug/models/LFM3-Omni-2B-Abliter8-Q4_K_M.gguf
@@ -57,8 +54,8 @@ model_list:
 
 litellm_settings:
   fallbacks:
-    - gufo-35b: [aeon, lmstudio, bbu]
-    - gufo-27b: [aeon, lmstudio, bbu]
+    - gufo-35b: [aeon, bbu]
+    - gufo-27b: [aeon, bbu]
   context_window_fallbacks:
     - gufo-27b: [aeon]
   num_retries: 1
