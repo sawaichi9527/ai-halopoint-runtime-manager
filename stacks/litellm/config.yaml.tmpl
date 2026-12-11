@@ -12,6 +12,10 @@
 # 持續載入模型、也讓 token-monitor 誤記 LM Studio 用量。
 #
 # 金鑰一律用 os.environ/*，實際值在 ~/docker-stacks/config/litellm.env（600）
+#
+# 併發上限（2026-12-12）：每個 deployment 用 max_parallel_requests 對齊硬體
+# 能力（35b C4、27b C1、aeon C1）。客戶端（dsh-lane-quota）先挡一層，這裡
+# 是最後防線：即使客戶端超額派發，閘道也不會把後端打爆。
 # =====================================================================
 model_list:
   - model_name: gufo-35b
@@ -19,6 +23,7 @@ model_list:
       model: openai/gufo-35b
       api_base: http://127.0.0.1:1934/v1
       api_key: unused
+      max_parallel_requests: 4
     model_info:
       max_input_tokens: @GUFO35_CTX@
       max_output_tokens: @GUFO35_MAXTOK@   # 由 profile 決定，各平台可不同
@@ -32,6 +37,7 @@ model_list:
       model: openai/gufo-27b
       api_base: http://127.0.0.1:1935/v1
       api_key: unused
+      max_parallel_requests: 1
     model_info:
       max_input_tokens: @GUFO27_CTX@
       max_output_tokens: @GUFO27_MAXTOK@
@@ -45,6 +51,7 @@ model_list:
       model: openai/aeon
       api_base: http://192.168.23.215:1234/v1
       api_key: os.environ/AEON_API_KEY
+      max_parallel_requests: 1
 
   - model_name: bbu
     litellm_params:
@@ -53,18 +60,18 @@ model_list:
       api_key: os.environ/BBU_API_KEY
 
 litellm_settings:
-  fallbacks:
-    - gufo-35b: [aeon, bbu]
-    - gufo-27b: [aeon, bbu]
-  context_window_fallbacks:
-    - gufo-27b: [aeon]
-  num_retries: 1
-  request_timeout: 900          # 27B 長 prompt prefill 可達 4 分鐘
+  # 不自動 fallback：35b 超載時不得靜默借用 aeon/bbu 的配額（那會偷走
+  # 給長上下文任務的 aeon C1，也讓用量歸屬失真）。超額直接回 429。
+  fallbacks: []
+  context_window_fallbacks: []
+  num_retries: 0                     # 超額/失敗直接浮現，不默默重試
+  request_timeout: 900               # 27B 長 prompt prefill 可達 4 分鐘
 
 router_settings:
+  default_max_parallel_requests: 1   # 未列模型的安全預設
   allowed_fails: 2
   cooldown_time: 60
 
 general_settings:
   background_health_checks: true
-  health_check_interval: 30
+  health_check_interval: 120              # C1 lane 的探測若太頻繁會與真實請求互斥
