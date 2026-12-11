@@ -97,9 +97,16 @@ print(r.choices[0].message.content)
 model:
   base_url: http://192.168.23.217:1235/v1
   name: gufo-35b
-  api_key: unused
-  supports_vision: true      # 只有需要圖片時
+  api_key: <LITELLM_MASTER_KEY>   # 必填：無 key → 401；向管理者索取，或於 /ui 建立 virtual key
+  context_length: 262144          # 與 model_info.max_input_tokens 一致
+  supports_vision: true           # 只有需要圖片時
+  # 輸出上限：agent.max_tokens ≤ 65536（上游 MAX_TOKENS）
 ```
+
+> `halopoint env` 會在管理機上印出這組值（含 master key）。
+>
+> `reasoning_effort` 伺服器預設 `low`（求快）。要固定 `high` 請在 LiteLLM 建別名（例如
+> `gufo-35b-deep`），**不要在對話中途切換**——它屬於 prompt 前綴，切換會讓整段前綴快取失效。
 
 ## 三個必知的坑
 
