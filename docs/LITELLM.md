@@ -24,7 +24,7 @@ clients ──► LiteLLM 192.168.23.217:1235  (API + /ui)
 
 | 檔案／服務 | 說明 |
 |---|---|
-| `~/docker-stacks/config/litellm.env` | 600，不進 git；master key、salt、PG 密碼、三個後端金鑰 |
+| `~/docker-stacks/config/litellm.env` | 600，不進 git；master key、salt、PG 密碼、兩個後端金鑰（aeon、bbu） |
 | `halopoint-litellm-db` | `postgres:16`，只綁 `127.0.0.1:5433` |
 | Admin UI | `http://192.168.23.217:1235/ui`，用 master key 登入 |
 
@@ -33,7 +33,7 @@ clients ──► LiteLLM 192.168.23.217:1235  (API + /ui)
 
 `LITELLM_SALT_KEY` 一旦設定就**不要改**——它用來加密 DB 裡的金鑰，換了舊 key 會解不開。
 
-## 本次驗證（2026-12-10）
+## 驗證（2026-12-10 初版；後端集合於 2026-12-11 更新）
 
 | 檢查 | 結果 |
 |---|---|
@@ -45,6 +45,15 @@ clients ──► LiteLLM 192.168.23.217:1235  (API + /ui)
 | `/ui` | 307（導向登入） |
 | **fallback**：停掉 `gufo-35b` | 同一個請求 → **`model=aeon`**，3.41 s |
 | **恢復**：重啟 `gufo-35b` 後 20 s | 回到 **`model=gufo-35b`**，0.30 s |
+
+## 移除同機 LM Studio 後的驗證（2026-12-11）
+
+| 檢查 | Strix | Gorgon |
+|---|---|---|
+| `/health` | 200；healthy = `gufo-35b`、`gufo-27b`、`aeon`、`bbu`；unhealthy 空 | 同左 |
+| `GET /v1/models` | `gufo-35b, gufo-27b, aeon, bbu` | 同左 |
+| `halopoint litellm test gufo-35b` | — | 錯 key 401、正確 key `model=gufo-35b`（0.15 s） |
+| LM Studio 探測 | — | 重啟前最後一次 10:09:43；之後 75 秒 0 次（原本每 30 秒一次） |
 
 ## 指令
 

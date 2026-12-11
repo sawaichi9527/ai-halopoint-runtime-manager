@@ -119,6 +119,7 @@ model:
 ## 與 LM Studio 並存
 
 * LM Studio 在 `:1234`（有 API token），halopoint 在 `:1235`，互不衝突。
+  同機 LM Studio **不在 LiteLLM 的 `model_list`**（2026-12-11 移除），要用就直連 `:1234`。
 * 但兩者**共用同一塊 GTT**：要跑滿血 Gufo 前，先在 LM Studio unload 模型。
   `halopoint use` 會檢查 `MemAvailable` 並在不足時拒絕啟動。
 * 模型檔是兩份獨立副本，任一方刪除都不影響另一方。

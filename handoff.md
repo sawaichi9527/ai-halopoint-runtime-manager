@@ -3,9 +3,9 @@
 ## Current status
 
 `v1.0.0`（tag `v1.0.0`，commit `4b50d06`）。
-'Strix Halo 單機（Minisforum MS-S1 Max 395，BIOS **v1.13**）、雙模型常駐、
+Strix Halo 單機（Minisforum MS-S1 Max 395，BIOS **v1.13**）、雙模型常駐、
 LiteLLM 為唯一對外入口。BIOS UMA = **1 GiB**（該板最低值），VRAM total 實測
-`1073741824`；GTT 仍為 112 GiB（`114688` MiB）。'
+`1073741824`；GTT 仍為 112 GiB（`114688` MiB）。
 
 ```text
 1235  LiteLLM（API + /ui，Bearer）   127.0.0.1:5433 Postgres 16
@@ -50,16 +50,17 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `bbu`�
 - 文件分工：`USER_QUICKSTART.md`（4 個指令）、`AI_TROUBLESHOOTING.md`（AI runbook）、
   `MODEL_SWAP.md`、`LITELLM.md`；`AGENTS.md` 規定故障先讀 runbook。
 
-'- **Gorgon Halo（192.168.23.207）** 完成部署：BIOS UMA 1 GiB、GTT 160 GiB、123 GB 模型
+- **Gorgon Halo（192.168.23.207）** 完成部署：BIOS UMA 1 GiB、GTT 160 GiB、123 GB 模型
   以 rsync 自 Strix 複製、LLM + LiteLLM 上線、ComfyUI 以 `ENGINE=compose` 納管。
   與 Strix 完全獨立，各自一把 LiteLLM master key。
 
-'- **Gorgon 專屬調校（1M context）**：以主機覆寫
+- **Gorgon 專屬調校（4 × 1M context）**：以主機覆寫
   `~/docker-stacks/config/runtimes.d/gufo-35b.conf` 設定
-  `CONTEXT=1048576`、`SESSIONS=1`、`MAX_TOKENS=262144`（KV 仍 20 GiB）。
+  `CONTEXT=1048576`、`SESSIONS=4`、`MAX_TOKENS=262144`
+  （KV 名目 80 GiB，實測 reserved 58 GiB）。
   LiteLLM 已同步宣告 `in=1048576 / out=262144`；Strix 不受影響。
 
-## In progress''
+## In progress
 
 - 無。
 
@@ -72,18 +73,36 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `bbu`�
 4. BIOS 已升級到 **v1.13** 並把 UMA 設為 **1 GiB**（該板最低值）；待主機驗證 VRAM=1073741824。
 5. 換版本時走 `halopoint models check|update|rollback` + `docs/MODEL_SWAP.md` 的檢查清單。
 
-'## Validation evidence
+## Validation evidence
 
-''**Gorgon 1M context 客製（2026-12-10）**
+**Gorgon 4 × 1M context 客製（2026-12-10）**
 
 - 覆寫 `~/docker-stacks/config/runtimes.d/gufo-35b.conf`：`CONTEXT=1048576`、
-  `SESSIONS=1`、`MAX_TOKENS=262144`（不進 git；Strix 不受影響）
-- `/props`：`n_ctx=1048576`、`slots=1`、`max_tokens=262144`
+  `SESSIONS=4`、`MAX_TOKENS=262144`（不進 git；Strix 不受影響）
+- `/props`：`n_ctx=1048576`、`slots=4`、`max_tokens=262144`
 - LiteLLM：`max_input=1048576`、`max_output=262144`（由 profile 渲染）
 - 長上下文：`prompt_n=288,060`（超過舊 256K）、prefill 105.1 s、2,740 tok/s
 - `smoke` PASS（cache_n 51）、`capabilities` 4/4
 
-**Gorgon Halo 部署（2026-12-10）**'
+**LiteLLM 移除同機 LM Studio 後端（2026-12-11）**
+
+- 症狀：LM Studio 手動關閉、沒有使用模型，但 `token-monitor` 仍顯示微幅 LMStudio 用量
+- 原因：LM Studio 其實沒關（12/10 17:11 起執行，`llama-server` 13.2 GB RSS）；
+  LiteLLM `background_health_checks: true` + `health_check_interval: 30` 對
+  `model_list` 的每個後端每 30 秒送一次 `chat/completions(max_tokens=16)`，
+  把 `lmstudio`（`@HOST_LAN_IP@:1234`）也包含在內。模型是被第一個健康檢查
+  JIT 載入的，之後一直被保溫
+- 規模：每天約 2,880 次；12/11 到 09:25 共 1,095 次 ≈ 31K tokens，
+  正好等於 token-monitor 當天歸給 `lmstudio` 的量
+- 處置：`lmstudio` 從 `model_list` 與 fallback 移除（`gufo-* → aeon → bbu`），
+  `litellm.env` 移除 `LM_API_TOKEN` / `LM_MODEL_ID`
+- 驗證：兩台 `/health` 200、healthy = 4 個後端、`/v1/models` 無 `lmstudio`；
+  Gorgon 重啟後 LM Studio 75 秒內 0 次請求（重啟前每 30 秒一次）；
+  `litellm test gufo-35b` 401 / 200 正常
+- LM Studio 本體**未停止**（依規則只偵測不主動關）；GTT 仍被它佔用約 13 GB，
+  需要時由使用者自行 Quit
+
+**Gorgon Halo 部署（2026-12-10）**
 
 - BIOS：UMA `Dedicated Graphics Memory` 由 160G → 1G（該板最低 0.5G，取 1G 與 Strix 一致）
 - 驗證：`MemTotal 187,530 MiB (183.1 GiB)`、`VRAM 1024 MiB`、`GTT 163,840 MiB (160.0 GiB)`
@@ -102,7 +121,7 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `bbu`�
 > 當時的狀態。原因：`background_health_checks` 每 30 秒對每個後端送一次 chat
 > completion，會讓沒在用的 LM Studio 一直被 JIT 載入並被 token-monitor 記成用量。
 
-**Strix BIOS v1.13 重開機（2026-12-10）**'
+**Strix BIOS v1.13 重開機（2026-12-10）**
 
 - `cat /sys/class/drm/card1/device/mem_info_vram_total` → `1073741824`（1 GiB，平台最低值）
 - `mem_info_gtt_total` → `114688` MiB（112 GiB，GRUB 設定不受 BIOS 影響）
@@ -112,7 +131,7 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `bbu`�
 - `halopoint smoke` 35b / 27b → PASS（`cache_n` 51 / 81）
 - 無 key 請求 → **401**
 
-- Command: `./tests/lint.sh`'
+- Command: `./tests/lint.sh`
 - Executed at: 2026-12-10（session close）
 - Exit code: 0
 - Result: 全部通過（bash 語法、profile 欄位、`models.lock` 11 筆、全 LF、機密檔未被追蹤）
@@ -123,7 +142,7 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `bbu`�
 
 - Command: `halopoint service status`
 - Result: `gufo-35b`、`gufo-27b` 皆 `running/ready`；litellm + postgres running；
-  healthy = gufo-35b、gufo-27b、aeon、bbu；lmstudio unhealthy（與 Gufo 互斥，預期）
+  healthy = gufo-35b、gufo-27b、aeon、bbu（`lmstudio` 已於 2026-12-11 移除）
 - 後端直連：`127.0.0.1:1934`、`1935` 都 `/ready=200`
 
 - Command: `halopoint smoke gufo-35b` / `halopoint smoke gufo-27b`
@@ -153,6 +172,6 @@ fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `bbu`�
 - Gufo 不支援 KV cache 量化；KV 一律 f16，因此 context 與 host 記憶體直接相關。
 - `--cache-ram-bytes` 低於 8 GiB 會出現 `ram_budget_below_context`（256K 需約 6.7 GiB）。
 - 27B 為 dense：prefill 僅 35B 的 1/5，105K 冷 prompt 約 4 分鐘；decode 25.4 tok/s。
-- LM Studio 與 Gufo 互斥，只能當「Gufo 掛掉且手動啟動」的人工備援。
+- LM Studio 與 Gufo 互斥，且**已不在 LiteLLM 的 `model_list`**；需要時直接連 `:1234`。
 - `halopoint restart <profile>` 期間該 profile 中斷約 20–40 秒；`service restart` 會整組中斷。
 - 曾觀察一次 `use` 在量測迴圈中失敗（stderr 被吞），重跑即成功；再發生需保留輸出。

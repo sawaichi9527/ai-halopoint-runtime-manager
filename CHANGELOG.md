@@ -39,7 +39,7 @@ Gorgon Halo 192 GB 客製化：釋放 Qwen4 的原生 1M context。
 - LiteLLM 的 `model_info.max_input_tokens` / `max_output_tokens` 改為從 profile
   的 `CONTEXT` / `MAX_TOKENS` 渲染，保證與實際服務一致。
 - Gorgon Halo（192 GB）客製：`gufo-35b` 為 **1 × 1M context、輸出上限 256K**
-  （KV 仍 20 GiB）；Strix 維持 4 × 256K / 64K。'
+  （KV 仍 20 GiB）；Strix 維持 4 × 256K / 64K。
 
 ## [1.1.0] - 2026-12-10
 
@@ -51,16 +51,16 @@ Gorgon Halo 192 GB 客製化：釋放 Qwen4 的原生 1M context。
   `runtimes.d/comfyui.conf` 把 ComfyUI（`:8188`）納入 `use/stop/status/logs`。
 - `halopoint service down` 會一併停止 ComfyUI；`service up` 不會啟動它（刻意不對稱）。
 - LiteLLM 的 `lmstudio` 後端改為 `@HOST_LAN_IP@`，每台主機指向自己的 LM Studio。
-'- 第二台主機（Gorgon Halo 192 GB，`mobiusGorgonHalo` / `192.168.23.207`）完成部署：
+- 第二台主機（Gorgon Halo 192 GB，`mobiusGorgonHalo` / `192.168.23.207`）完成部署：
   BIOS UMA 1 GiB（平台最低）、GTT 160 GiB（`ttm.pages_limit=41943040`）、
   模型以 rsync 從 Strix 複製（123 GB / 18 分 37 秒 / 117 MB/s）。
-- LiteLLM 每台主機各自一把 master key；`lmstudio` 後端指向本機。''
+- LiteLLM 每台主機各自一把 master key；`lmstudio` 後端指向本機。
 
 ### Changed
 
 - BIOS UMA 的建議值改為「平台允許的最小值」：AMD 參考 512 MiB，但
   Minisforum MS-S1 Max 395（BIOS v1.11／v1.13）最低只有 **1 GiB**；
-  `halopoint doctor` 對 ≤1024 MiB 視為 OK，不再要求 512 MiB。'
+  `halopoint doctor` 對 ≤1024 MiB 視為 OK，不再要求 512 MiB。
 
 ## [1.0.0] - 2026-12-10
 

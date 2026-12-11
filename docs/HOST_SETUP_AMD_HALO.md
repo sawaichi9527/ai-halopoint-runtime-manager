@@ -5,7 +5,7 @@
 
 ## 支援的平台
 
-'| 平台 | CPU / GPU | 統一記憶體 | GPU ISA | 狀態 |
+| 平台 | CPU / GPU | 統一記憶體 | GPU ISA | 狀態 |
 |---|---|---|---|---|
 | Strix Halo | Ryzen AI Max+ 395 / Radeon 8060S | 128 GB | `gfx1151` | 主要目標 |
 | Gorgon Halo | Ryzen AI Max+ PRO 495 / Radeon 8065S | 192 GB | `gfx1151`（同 ISA） | 同一套部署 |
@@ -15,7 +15,7 @@
 | 主機 | 主機名 | BIOS | MemTotal | VRAM（UMA） | GTT |
 |---|---|---|---:|---:|---:|
 | Strix Halo | `Mobius` | v1.13 | 127,102,024 kB | 1 GiB | 112 GiB（`gttsize=114688`） |
-| Gorgon Halo | `mobiusGorgonHalo` | — | 187,530 MiB | 1 GiB | 160 GiB（`ttm.pages_limit=41943040`） |'
+| Gorgon Halo | `mobiusGorgonHalo` | — | 187,530 MiB | 1 GiB | 160 GiB（`ttm.pages_limit=41943040`） |
 
 Gorgon Halo 是 Strix Halo 的時脈/容量小改版，**ISA 相同**，所以 Gufo 映像與
 參數可直接沿用；差別只有記憶體總量與 GTT 數字。
