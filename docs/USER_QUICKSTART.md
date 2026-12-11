@@ -1,7 +1,7 @@
 # 使用者快速卡（只需要這四個指令）
 
 ```bash
-halopoint service up        # 開機後：整組啟動（兩條 Gufo + LiteLLM）
+halopoint service up        # 開機後：整組啟動（gufo-35b + LiteLLM；27b 按需）
 halopoint service down      # 關機前：整組停止
 halopoint service status    # 現在有沒有在跑、對外入口是否正常
 ```

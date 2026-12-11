@@ -78,8 +78,8 @@ git push origin main --tags && git push github main --tags
 
 | 指令 | 說明 |
 |---|---|
-| `halopoint service up` | **整組啟動**：兩條 Gufo + LiteLLM（含 `/ready`、`/health` 等待） |
-| `halopoint service down` | **整組停止**：LiteLLM + 兩條 Gufo（保留 pgdata） |
+| `halopoint service up` | **整組啟動**：`gufo-35b` + LiteLLM（含 `/ready`、`/health` 等待）；`gufo-27b` 改為按需（`halopoint use gufo-27b`） |
+| `halopoint service down` | **整組停止**：LiteLLM + Gufo（含按需啟動的 27b；保留 pgdata） |
 | `halopoint service status` | 整組狀態：profile、ComfyUI、LiteLLM、後端、記憶體 |
 | `halopoint use/stop/status/logs comfyui` | 外部 stack（生圖／生影片），獨立開關；`service down` 會一併停止 |
 | `halopoint service restart` | down → up |
