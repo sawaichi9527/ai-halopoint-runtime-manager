@@ -85,12 +85,14 @@ render() {
   mkdir -p "${LITELLM_DIR}"
   chmod 700 "${LITELLM_DIR}"
 
-  local g35ctx g35max g27ctx g27max
+  local g35ctx g35max g27ctx g27max g35par
   g35ctx="$(profile_field gufo-35b CONTEXT)"; g35max="$(profile_field gufo-35b MAX_TOKENS)"
   g27ctx="$(profile_field gufo-27b CONTEXT)"; g27max="$(profile_field gufo-27b MAX_TOKENS)"
-  : "${g35ctx:=262144}" "${g35max:=65536}" "${g27ctx:=262144}" "${g27max:=65536}"
+  g35par="$(profile_field gufo-35b SESSIONS)"
+  : "${g35ctx:=262144}" "${g35max:=65536}" "${g27ctx:=262144}" "${g27max:=65536}" "${g35par:=4}"
 
   sed -e "s/@GUFO35_CTX@/${g35ctx}/" -e "s/@GUFO35_MAXTOK@/${g35max}/" \
+      -e "s/@GUFO35_PARALLEL@/${g35par}/" \
       -e "s/@GUFO27_CTX@/${g27ctx}/" -e "s/@GUFO27_MAXTOK@/${g27max}/" \
     "${HP_REPO}/stacks/litellm/config.yaml.tmpl" \
     | FALLBACK_BLOCK="$(fallback_block)" awk '

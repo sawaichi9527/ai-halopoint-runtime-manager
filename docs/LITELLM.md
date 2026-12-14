@@ -93,6 +93,19 @@ Gufo 端維持 `on-failure:3`（GPU hang 會自癒，但重開機不會自己起
   健康後下一個請求就回到主線；`cooldown_time=60` 是被動保險。
 * `request_timeout: 900`：27B 的 105K prefill 實測 249 秒，不能設太短。
 
+## 併發上限（`max_parallel_requests`）
+
+| deployment | 上限 | 來源 |
+|---|---:|---|
+| `gufo-35b` | **profile 的 `SESSIONS`** | Strix 6（4 基本 + 2 溢出，給 hermes 壓縮）、Gorgon 4（1M × 4） |
+| `gufo-27b` | 1 | 固定 |
+| `aeon` | 1 | 固定（保留給長上下文任務） |
+
+`gufo-35b` 的上限跟隨 profile 的 `SESSIONS`，所以兩台不用各自維護一個數字：
+Strix 的 6 sessions 是 hermes-agent 的 4 基本 slot 加上 2 個壓縮/溢出院；
+Gorgon 沒有這個用法，維持 4。這一層是閘道的最後防線（客戶端另有
+`dsh-lane-quota` 先擋），超額請求會排隊而不是把後端打爆。
+
 ## 為什麼不再把同機 LM Studio 列入 `model_list`
 
 `background_health_checks` 會對 `model_list` 的**每一個**後端定期送一次

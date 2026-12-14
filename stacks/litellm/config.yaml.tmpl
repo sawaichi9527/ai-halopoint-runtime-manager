@@ -14,7 +14,8 @@
 # 金鑰一律用 os.environ/*，實際值在 ~/docker-stacks/config/litellm.env（600）
 #
 # 併發上限（2026-12-12）：每個 deployment 用 max_parallel_requests 對齊硬體
-# 能力（35b C4、27b C1、aeon C1）。客戶端（dsh-lane-quota）先挡一層，這裡
+# 能力（35b = profile 的 SESSIONS：Strix 6（4 基本＋2 溢出）、Gorgon 4；
+# 27b C1、aeon C1）。客戶端（dsh-lane-quota）先挡一層，這裡
 # 是最後防線：即使客戶端超額派發，閘道也不會把後端打爆。
 # =====================================================================
 model_list:
@@ -23,7 +24,7 @@ model_list:
       model: openai/gufo-35b
       api_base: http://127.0.0.1:1934/v1
       api_key: unused
-      max_parallel_requests: 4
+      max_parallel_requests: @GUFO35_PARALLEL@
     model_info:
       max_input_tokens: @GUFO35_CTX@
       max_output_tokens: @GUFO35_MAXTOK@   # 由 profile 決定，各平台可不同
