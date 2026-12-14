@@ -13,7 +13,8 @@ LiteLLM 為唯一對外入口。BIOS UMA = **1 GiB**（該板最低值），VRAM
 1935  gufo-27b  Qwen3.8-27B abliterated    1×256K  DFlash2
 ```
 
-fallback：`gufo-35b` / `gufo-27b` → `aeon`（192.168.23.215:1234）→ `bbu`（192.168.23.161:1234）。
+fallback（依主機，`litellm.env` 的 `LITELLM_FALLBACKS`）：Strix = `gufo-35b` / `gufo-27b`
+→ `aeon`（192.168.23.215:1234）→ `bbu`（192.168.23.161:1234）；Gorgon = 留空（超額直接 429）。
 同機 LM Studio **不在** `model_list`（2026-12-11 移除，理由見 `docs/LITELLM.md`）。
 
 ## Completed

@@ -57,6 +57,29 @@ profile_field() {
   )
 }
 
+fallback_block() {
+  # 產生 litellm_settings 的 fallback 段落。
+  # LITELLM_FALLBACKS 留空 = 嚴格模式（超額 429）；"aeon,bbu" = 依序 fallback。
+  local chain="${LITELLM_FALLBACKS:-}" list
+  if [[ -z "${chain}" ]]; then
+    cat <<'YAML'
+  fallbacks: []
+  context_window_fallbacks: []
+  num_retries: 0                     # 超額/失敗直接浮現，不默默重試
+YAML
+    return 0
+  fi
+  list="$(printf '%s' "${chain}" | sed 's/,/, /g')"
+  cat <<YAML
+  fallbacks:
+    - gufo-35b: [${list}]
+    - gufo-27b: [${list}]
+  context_window_fallbacks:
+    - gufo-27b: [${chain%%,*}]
+  num_retries: 1
+YAML
+}
+
 render() {
   require_env
   mkdir -p "${LITELLM_DIR}"
@@ -69,7 +92,12 @@ render() {
 
   sed -e "s/@GUFO35_CTX@/${g35ctx}/" -e "s/@GUFO35_MAXTOK@/${g35max}/" \
       -e "s/@GUFO27_CTX@/${g27ctx}/" -e "s/@GUFO27_MAXTOK@/${g27max}/" \
-    "${HP_REPO}/stacks/litellm/config.yaml.tmpl" > "${LITELLM_DIR}/config.yaml"
+    "${HP_REPO}/stacks/litellm/config.yaml.tmpl" \
+    | FALLBACK_BLOCK="$(fallback_block)" awk '
+        { if ($0 == "@FALLBACKS_BLOCK@") {
+            n = split(ENVIRON["FALLBACK_BLOCK"], L, "\n")
+            for (i = 1; i <= n; i++) print L[i]
+          } else print }' > "${LITELLM_DIR}/config.yaml"
   chmod 644 "${LITELLM_DIR}/config.yaml"   # 容器以非 root 執行；此檔只含 model_list，無金鑰
 
   cat > "${LITELLM_DIR}/docker-compose.yml" <<YAML

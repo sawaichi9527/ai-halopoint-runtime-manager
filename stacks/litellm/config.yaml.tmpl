@@ -60,11 +60,10 @@ model_list:
       api_key: os.environ/BBU_API_KEY
 
 litellm_settings:
-  # 不自動 fallback：35b 超載時不得靜默借用 aeon/bbu 的配額（那會偷走
-  # 給長上下文任務的 aeon C1，也讓用量歸屬失真）。超額直接回 429。
-  fallbacks: []
-  context_window_fallbacks: []
-  num_retries: 0                     # 超額/失敗直接浮現，不默默重試
+  # fallback 政策由主機決定（litellm.env 的 LITELLM_FALLBACKS）：
+  #   留空 = 嚴格模式，超額直接 429，不借用 aeon/bbu 的配額（Gorgon）
+  #   "aeon,bbu" = 依序 fallback（Strix）
+@FALLBACKS_BLOCK@
   request_timeout: 900               # 27B 長 prompt prefill 可達 4 分鐘
 
 router_settings:

@@ -75,26 +75,29 @@ LiteLLM 與 Postgres 都是 **`restart: "no"`**：開機或 Docker 重啟時**�
 
 Gufo 端維持 `on-failure:3`（GPU hang 會自癒，但重開機不會自己起來）。
 
-## fallback 行為
+## fallback 行為（依主機設定）
 
-```yaml
-fallbacks:
-  gufo-35b: [aeon, bbu]
-  gufo-27b: [aeon, bbu]
-context_window_fallbacks:
-  gufo-27b: [aeon]
-```
+`litellm.env` 的 `LITELLM_FALLBACKS` 決定這一台要不要 fallback：
+
+| `LITELLM_FALLBACKS` | 渲染結果 | 主機 |
+|---|---|---|
+| 留空 | `fallbacks: []`、`num_retries: 0` → 超額直接 429 | Gorgon |
+| `aeon,bbu` | `gufo-35b`/`gufo-27b` → `aeon` → `bbu`、`num_retries: 1`、`context_window_fallbacks: gufo-27b → aeon` | Strix |
+
+理由：Gorgon 的 aeon 配額要留給長上下文任務，靜默 fallback 會偷走配額、
+也讓用量歸屬失真；Strix 則需要備援。
 
 * 觸發條件：5xx、429（Gufo 佇列滿）、timeout。
 * **串流中斷無法切換**：SSE 開始後才失敗，客戶端只會看到截斷。
-* **服務回來怎麼偵測**：`background_health_checks` 每 30 秒探測，
+* **服務回來怎麼偵測**：`background_health_checks` 每 120 秒探測，
   健康後下一個請求就回到主線；`cooldown_time=60` 是被動保險。
 * `request_timeout: 900`：27B 的 105K prefill 實測 249 秒，不能設太短。
 
 ## 為什麼不再把同機 LM Studio 列入 `model_list`
 
-`background_health_checks` 會對 `model_list` 的**每一個**後端每 30 秒送一次
-`chat/completions`（`max_tokens=16`）。把同機 LM Studio 列進來會造成：
+`background_health_checks` 會對 `model_list` 的**每一個**後端定期送一次
+`chat/completions`（`max_tokens=16`；當時是每 30 秒，現在 120 秒）。
+把同機 LM Studio 列進來會造成：
 
 * 即使沒人使用，LM Studio 也會被健康檢查觸發 JIT 載入並一直保溫（約 13 GB RSS）。
 * 每天約 2,880 次探測請求、約 3 萬 output tokens；`token-monitor` 會把它算成

@@ -9,6 +9,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- fallback 政策改為主機設定：`litellm.env` 的 `LITELLM_FALLBACKS`
+  （留空＝嚴格模式 429；`"aeon,bbu"`＝依序 fallback）。Gorgon 留空、
+  Strix 用 `aeon,bbu`，同一份 repo 可維持兩台不同策略。
+
 ### Removed
 
 - LiteLLM 的 `lmstudio` 後端已從 `model_list` 與 fallback 鏈移除
