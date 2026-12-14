@@ -85,6 +85,17 @@ fallback（依主機，`litellm.env` 的 `LITELLM_FALLBACKS`）：Strix = `gufo-
 - 長上下文：`prompt_n=288,060`（超過舊 256K）、prefill 105.1 s、2,740 tok/s
 - `smoke` PASS（cache_n 51）、`capabilities` 4/4
 
+**LiteLLM fallback 政策改為主機設定（2026-12-14）**
+
+- Strix：`litellm.env` 設 `LITELLM_FALLBACKS="aeon,bbu"`，渲染出
+  `gufo-35b`/`gufo-27b` → `aeon` → `bbu`、`num_retries: 1`
+- Gorgon：維持嚴格模式（`fallbacks: []`、`num_retries: 0`），只重新渲染；
+  `config.yaml` 差異僅註解
+- 兩台同步到 `7de8360` + 本次提交，`max_parallel_requests` 35b=4、27b/aeon=1，
+  `health_check_interval=120`
+- 驗證：Strix 重啟後 `/health` 200（`gufo-27b` unhealthy 是按需啟動的預期值）、
+  `litellm test gufo-35b` 401 / `model=gufo-35b`（0.14 s）、`/v1/models` 4 個別名
+
 **LiteLLM 移除同機 LM Studio 後端（2026-12-11）**
 
 - 症狀：LM Studio 手動關閉、沒有使用模型，但 `token-monitor` 仍顯示微幅 LMStudio 用量
