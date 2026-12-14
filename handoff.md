@@ -96,6 +96,8 @@ fallback（依主機，`litellm.env` 的 `LITELLM_FALLBACKS`）：Strix = `gufo-
 - 依 `hermes-workspace`／`hermes-agent-opc-deploy` 的架構（Gufo 6 sessions =
   **4 基本 + 2 溢出/壓縮**），Strix 的 35b 併發上限改為 **6**（跟隨 profile
   的 `SESSIONS`），Gorgon 維持 4；27b/aeon 仍為 1
+- 驗證：Strix 以 6 個並行請求打 LiteLLM → **6/6 全部 200**、wall 0.72 s；
+  渲染後 caps 為 6/1/1（Gorgon 4/1/1）
 - 驗證：Strix 重啟後 `/health` 200（`gufo-27b` unhealthy 是按需啟動的預期值）、
   `litellm test gufo-35b` 401 / `model=gufo-35b`（0.14 s）、`/v1/models` 4 個別名
 
