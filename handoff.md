@@ -38,6 +38,9 @@ fallback（依主機，`litellm.env` 的 `LITELLM_FALLBACKS`）：Strix = `gufo-
 - Prefill：3,281 tok/s @3.3K → 2,752 @160K；27B 599 @6.6K（官方 649 的 92%）→ 421 @105K。
 - 30 分鐘 soak（C=4）：886 請求、0 error、125.7 tok/s、p50 8.01 s、GTT 全程無漂移。
 - 記憶體模型校正：GTT 只放權重+mmproj+scratch（兩模型 68 GiB）；KV/cache 在 host（lazy commit）。
+- Gorgon MTP vs DFlash2 A/B（2026-12-16，n=3，4×1M、`gufo-27b`/`comfyui` 停止）：
+  **MTP 在 C1–C4 全部較快**（C4 201.1 vs 187.3），接受率 61.8% vs 60.8%；
+  維持 MTP 預設，DFlash2 不替換。詳見 `docs/BENCHMARKS.md`。
 
 **入口與維運**
 
@@ -60,6 +63,10 @@ fallback（依主機，`litellm.env` 的 `LITELLM_FALLBACKS`）：Strix = `gufo-
   `CONTEXT=1048576`、`SESSIONS=4`、`MAX_TOKENS=262144`
   （KV 名目 80 GiB，實測 reserved 58 GiB）。
   LiteLLM 已同步宣告 `in=1048576 / out=262144`；Strix 不受影響。
+
+- **MTP vs DFlash2 A/B（Gorgon，2026-12-16）**：暫時以主機覆寫讓 `gufo-35b-df2`
+  對齊 4×1M，n=3；MTP 較快，DFlash2 不替換。覆寫已刪除，production 已還原為
+  `gufo-35b`（MTP）+ `gufo-27b` + `comfyui`。
 
 ## In progress
 
@@ -84,6 +91,20 @@ fallback（依主機，`litellm.env` 的 `LITELLM_FALLBACKS`）：Strix = `gufo-
 - LiteLLM：`max_input=1048576`、`max_output=262144`（由 profile 渲染）
 - 長上下文：`prompt_n=288,060`（超過舊 256K）、prefill 105.1 s、2,740 tok/s
 - `smoke` PASS（cache_n 51）、`capabilities` 4/4
+
+**Gorgon MTP vs DFlash2 A/B（2026-12-16）**
+
+- 環境：SC117 UD-Q4_K_XL `a61b6957…`、Gufo 0.41.0、4×1048576、`MAX_TOKENS=262144`；
+  `gufo-27b`（依使用者要求）與 `comfyui` 停止
+- 指令：`HP_BENCH_THINKING=off HP_BENCH_TOKENS=256 HP_BENCH_CONCURRENCY="1 2 3 4"
+  halopoint bench <profile>`，每個 profile 3 次獨立重啟
+- 結果：MTP 91.3 / 135.5 / 171.4 / 201.1 tok/s、接受率 61.8%（5,022 / 8,129）；
+  DFlash2 87.3 / 132.6 / 164.9 / 187.3 tok/s、接受率 60.8%（5,002 / 8,222）
+- `/props`：`n_ctx=1048576`、`slots=4`、`max_tokens=262144`；MTP 載入 log
+  `speculative=mtp draft_limit=7`，DFlash2 的 n 上限同為 7（controller clamp）
+- 收尾：刪除 `~/docker-stacks/config/runtimes.d/gufo-35b-df2.conf`；`halopoint service up`
+  → `halopoint use gufo-27b` → `halopoint use comfyui`；`service status` 三者
+  `running/ready`，LiteLLM `/health` 35b/27b healthy，GTT 69.8 GiB / 160 GiB
 
 **LiteLLM fallback 政策改為主機設定（2026-12-14）**
 

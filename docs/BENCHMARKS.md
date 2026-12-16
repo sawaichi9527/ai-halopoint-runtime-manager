@@ -263,6 +263,35 @@ KV 成本不變（1 × 1,048,576 × 20 KiB = 20 GiB，與原本 4×256K 相同�
 
 > 288K 的 prompt 仍只用到 1M 上限的 28%；KV 是 lazy commit，實際 GTT 佔用沒有跳增。
 
+## Gorgon 專屬：MTP vs DFlash2 A/B（2026-12-16）
+
+同一份 SC117 UD-Q4_K_XL（`a61b6957…`）、同一 Gufo 0.41.0 image、同契約
+**4 × 1048576 ctx / max_tokens 262144**、`thinking off`、256 output tokens、
+`temperature 0`、前綴全命中；`gufo-27b` 與 `comfyui` 先停止。每組 3 次獨立重啟量測。
+兩者的 draft 上限都是 n=7（自適應，每步 1–7）：MTP 由 Qwen4 provider 宣告，
+DFlash2 由 drafter 的 block size 8 clamp 至 7。
+
+| profile | 模式 | C1 | C2 | C3 | C4 | 接受率 |
+|---|---|---:|---:|---:|---:|---:|
+| `gufo-35b` | MTP（內建） | **90.9 / 91.4 / 91.6**（91.3） | **137.3 / 133.6 / 135.7**（135.5） | **172.1 / 170.7 / 171.5**（171.4） | **204.5 / 201.8 / 197.1**（201.1） | **61.8%**（5,022 / 8,129） |
+| `gufo-35b-df2` | DFlash2（0.22 GiB drafter） | 86.6 / 87.6 / 87.6（87.3） | 125.4 / 136.5 / 135.8（132.6） | 164.6 / 170.9 / 159.2（164.9） | 185.7 / 183.9 / 192.2（187.3） | 60.8%（5,002 / 8,222） |
+
+DFlash2 為對齊 4×1M，測試期間暫用主機覆寫
+`~/docker-stacks/config/runtimes.d/gufo-35b-df2.conf`（`CONTEXT=1048576`、
+`SESSIONS=4`、`MAX_TOKENS=262144`）；測完已刪除，profile 回到 repo 的 4×256K。
+未加覆寫（4×256K、4 runs）的結果：C1 89.5 / C2 133.3 / C3 167.1 / C4 187.9，
+接受率 63.3%（6,807 / 10,760），仍低於同契約 MTP。
+
+**結論**
+
+* **MTP 在 C1–C4 全部較快**：+4.6% / +2.2% / +3.9% / +7.4%（C4 最大）。
+* 接受率本次幾乎相同（61.8% vs 60.8%）；Strix 上 DFlash2 接受率較高
+  （67% vs 62.5%）的情形沒有在 Gorgon 重現。
+* 與 Strix A/B 二相同結論：**DFlash2 不替換 MTP**，`gufo-35b` 維持預設；
+  `gufo-35b-df2` 保留為 A/B profile。
+* 注意 MTP 與 DFlash2 的每步 draft 數皆為自適應（上限 n=7），不是固定值；
+  log 的 `draft_proposed/draft_rounds` 是實際選出的寬度。
+
 ## 與官方文件的落差
 
 官方（2026-12-07，UD-Q4_K_XL、短對話、所有使用者合計、內建 MTP）為
