@@ -106,13 +106,36 @@ sudo tailscale serve --bg --tcp=1235 tcp://192.168.23.207:1235
 - 移除：`sudo tailscale serve --tcp=1235 off`
 - 沒有 `funnel`：只有 tailnet 內裝置可連。
 
-ComfyUI（Gorgon `:8188`，綁 `0.0.0.0`）**沒有**透過 Tailscale 暴露；需要的話：
+ComfyUI（Gorgon `:8188`，綁 `0.0.0.0`）在加上 ACL 之前，因綁 `0.0.0.0`
+會在 tailnet 上被其他裝置連到；ACL 只放行 `tcp:1235` 後已無法從 tailnet 連。
+若之後要提供，需在 ACL 放行 `tcp:8188`（或在 serve 另開入口）。
 
-```bash
-sudo tailscale serve --bg --tcp=8188 tcp://192.168.23.207:8188
+## Tailnet ACL（只放行 tcp:1235）
+
+2026-12-17 起 tailnet policy 只允許 TCP 1235（其餘 port 一律 deny）：
+
+```json
+{
+  "grants": [
+    {
+      "src": ["*"],
+      "dst": ["*"],
+      "ip": ["tcp:1235"]
+    }
+  ]
+}
 ```
 
-（先用 `tailscale serve status` 確認沒有衝突。）
+- ACL 改動在 admin console 的 ACL 頁（`https://login.tailscale.com/admin/acls`）。
+  grants 與 `acls` 是累加的；原本全放行的 `acls` 規則必須移除，否則等於沒限制。
+- 原本 tailnet 可連到的其他 port（sshd 22、AnyDesk 7070、token-monitor 17321、
+  RustDesk 21118、ComfyUI 8188（執行時），以及 UDP 服務）現在都被擋住。
+- 區網（`192.168.23.0/24`）流量不受影響。
+- 以後若要恢復 tailnet SSH，再加一條 `"ip": ["tcp:22"]` 的 grant。
+- 驗證：從**另一台 peer** 測 `217 → 207` 與 `207 → 217`，只有 1235 OPEN
+  （22/7070/17321/21118 皆 closed）；兩台的 1235 `/health/liveliness` → 200；
+  區網 22 與 LiteLLM 仍可連。注意從自己連自己的 tailscale IP 不經過 ACL
+  （本機路徑），要用另一台測試。
 
 ## 驗證（2026-12-17）
 

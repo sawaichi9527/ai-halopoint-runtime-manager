@@ -94,6 +94,20 @@ LiteLLM 綁定未變。
 
 ## Validation evidence
 
+**Tailnet ACL 限 tcp:1235（2026-12-17）**
+
+- admin console policy：
+  `{"grants":[{"src":["*"],"dst":["*"],"ip":["tcp:1235"]}]}`
+  （已移除原本全放行的 `acls` 規則）
+- 從 peer 驗證（207 → 217、217 → 207）：只有 `tcp:1235` OPEN；
+  `22`、`7070`、`17321`、`21118` 皆 closed
+- `tailscale debug netmap` 的 `PacketFilter` 只剩 `0.0.0.0/0` / `::/0`
+  的 `1235–1235`（兩台都確認）
+- 兩台 `1235 /health/liveliness` → 200；區網 22 與 LiteLLM 仍可連
+- 注意：自己連自己的 tailscale IP 走本機路徑，不經 ACL，需從另一台測
+- 文件：`docs/TAILSCALE.md` 補「Tailnet ACL」段落；CHANGELOG Unreleased 加條目
+- 驗證：`./tests/lint.sh` → exit 0exit 0，全部通過（bash 語法、profile 欄位、models.lock、LF、機密檔未被追蹤；shellcheck 未安裝故 skip）
+
 **Tailscale IP 變更（2026-12-17）**
 
 - 透過 admin console（方法 1）改 IP：Strix 由 `100.83.217.35` →

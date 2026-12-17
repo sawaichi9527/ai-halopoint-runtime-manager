@@ -11,6 +11,8 @@
 
 ### Added
 
+- Tailscale ACL 限制 tailnet 只放行 `tcp:1235`（Strix / Gorgon 兩台）；
+  其他 port 從 tailnet 不可達，區網流量不受影響。
 - 文件：`docs/TAILSCALE.md` 記錄 Strix / Gorgon Halo 的 Tailscale 入口
   （apt repo 安裝、`tailscale serve --tcp=1235`、tailnet 位址與驗證）；
   LiteLLM 綁定與 compose 未變，tailnet only、無 Funnel。
