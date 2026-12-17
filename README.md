@@ -52,6 +52,11 @@ halopoint smoke
 Tailscale 入口為 `http://<Tailscale IP 或 MagicDNS>:1235/v1`，tailnet only（無 Funnel），
 見 [docs/TAILSCALE.md](docs/TAILSCALE.md)。詳見 [docs/CLIENTS.md](docs/CLIENTS.md)。
 
+同區網（`192.168.35.0/24`）但沒有 Tailscale 的電腦，可經 Haruhi
+（`192.168.35.12`）的 TCP 代理連到兩台 Halo：Strix `http://192.168.35.12:1234/v1`、
+Gorgon `http://192.168.35.12:1235/v1`（只綁 Haruhi 區網 IP，ACL 不變；見
+[docs/TAILSCALE.md](docs/TAILSCALE.md)）。
+
 ## 給使用者（只需要這些）
 
 `halopoint service up` / `down` / `status`，以及單一服務的
@@ -168,7 +173,7 @@ git push origin main --tags && git push github main --tags
 * [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — 量測紀錄
 * [docs/FALLBACK_PLAN.md](docs/FALLBACK_PLAN.md) — Phase 2 設計與 fallback 概念
 * [docs/LITELLM.md](docs/LITELLM.md) — LiteLLM 入口層：金鑰、UI、資料庫、疑難排解
-* [docs/TAILSCALE.md](docs/TAILSCALE.md) — Strix / Gorgon Halo 的 Tailscale 入口：tailscale serve、tailnet 位址、驗證
+* [docs/TAILSCALE.md](docs/TAILSCALE.md) — Strix / Gorgon Halo 的 Tailscale 入口：tailscale serve、tailnet 位址、Haruhi 區網代理、驗證
 * [docs/USER_QUICKSTART.md](docs/USER_QUICKSTART.md) — 使用者快速卡（四個指令）
 * [docs/AI_TROUBLESHOOTING.md](docs/AI_TROUBLESHOOTING.md) — **AI 用**的問題排除 runbook
 * [docs/MODEL_SWAP.md](docs/MODEL_SWAP.md) — 換模型版本：check / update / rollback

@@ -87,6 +87,10 @@ halopoint bench        # 需服務已啟動
 - 兩台 Halo 都有 Tailscale 1.106.6：Strix `100.88.111.217`、Gorgon `100.88.111.207`；
   LiteLLM 各經 `tailscale serve --tcp=1235` 給 tailnet（tailnet only，無 Funnel）。
   不要改 LiteLLM/Gufo 的綁定；細節見 `docs/TAILSCALE.md`。
+- Haruhi（`192.168.35.12`、tailnet `100.88.111.12`）用 systemd + `socat` 把兩台 Halo
+  的 LiteLLM 給同區網沒有 Tailscale 的電腦（Strix `:1234`、Gorgon `:1235`，只綁 Haruhi
+  區網 IP）；tailnet ACL 維持只放行 `tcp:1235`，SSH/AnyDesk/RustDesk 等區網服務不需
+  放行。Haruhi 的 `tailscaled` 停掉時 proxy 仍 active 但連線失敗。見 `docs/TAILSCALE.md`。
 - GTT 與 UMA 依主機而異（見上）；不要假設兩台相同。
 - 專案不做開機常駐；不要新增 systemd unit 或 `unless-stopped`，除非使用者明確要求。
 - **不要在 `~/` 留下散檔**：暫存腳本放 `/tmp`，需要保留的備份放

@@ -2,7 +2,8 @@
 
 > 範圍：兩台 Halo 主機 — Strix Halo（`mobius`，`192.168.23.217`）與
 > Gorgon Halo（`mobiusGorgonHalo`，`192.168.23.207`），皆在同一個 tailnet。
-> 部署日期：2026-12-17。
+> 另有一台 Haruhi（`192.168.35.12`，Tailscale `100.88.111.12`）作為區網
+> 電腦的 TCP 代理，見〈區網電腦經 Haruhi 連線〉。部署日期：2026-12-17。
 
 ## 為什麼有這一層
 
@@ -136,6 +137,95 @@ ComfyUI（Gorgon `:8188`，綁 `0.0.0.0`）在加上 ACL 之前，因綁 `0.0.0.
   （22/7070/17321/21118 皆 closed）；兩台的 1235 `/health/liveliness` → 200；
   區網 22 與 LiteLLM 仍可連。注意從自己連自己的 tailscale IP 不經過 ACL
   （本機路徑），要用另一台測試。
+
+## 區網電腦經 Haruhi 連線（沒有 Tailscale 的裝置）
+
+Haruhi（`192.168.35.12`，Tailscale `100.88.111.12`、
+`haruhi.tailfd3639.ts.net`）也是同一個 tailnet 的節點。它用 systemd + `socat`
+在自己的區網 IP 上轉發 TCP，讓 `192.168.35.0/24` 沒有 Tailscale 的電腦也能
+連到兩台 Halo 的 LiteLLM：
+
+| 目標 | Haruhi 區網入口 | 只綁 Haruhi 區網 IP | tailnet target |
+|---|---|---|---|
+| Gorgon Halo | `http://192.168.35.12:1235/v1` | `192.168.35.12:1235` | `mobiusgorgonhalo.tailfd3639.ts.net:1235` |
+| Strix Halo | `http://192.168.35.12:1234/v1` | `192.168.35.12:1234` | `mobius.tailfd3639.ts.net:1235` |
+
+兩台 Halo 的 tailnet 入口都是 `:1235`，同一個 Haruhi 區網 IP 不能重複綁同一個
+port，所以區網入口分開：Strix `:1234`、Gorgon `:1235`。API 路徑、model id、
+Bearer key 不變（各台 master key 不同）；Gorgon/Strix 看到的來源是 Haruhi 的
+tailnet IP。
+
+Haruhi 的 Tailscale 是 1.106.6（Ubuntu 26.04 `resolute` 官方 apt repo，
+`tailscaled` enabled + active），沒有 `tailscale serve` 設定、沒有 Funnel；
+它只是 tailnet 節點，不是 subnet router 或 exit node。
+
+### systemd / socat
+
+兩個 unit 都在 Haruhi 上，使用已安裝的 `socat`。Gorgon 的
+`/etc/systemd/system/gorgon-lan-proxy.service`：
+
+```ini
+[Unit]
+Description=LAN TCP proxy 192.168.35.12:1235 -> Gorgon Halo tailnet:1235
+After=network-online.target tailscaled.service
+Wants=network-online.target tailscaled.service
+
+[Service]
+DynamicUser=yes
+ExecStart=/usr/bin/socat TCP-LISTEN:1235,bind=192.168.35.12,reuseaddr,fork,keepalive TCP4:mobiusgorgonhalo.tailfd3639.ts.net:1235,keepalive
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Strix 的 `/etc/systemd/system/strix-lan-proxy.service` 相同，只換下列兩行
+（`Description`、`TCP-LISTEN` port 與 target）：
+
+```ini
+Description=LAN TCP proxy 192.168.35.12:1234 -> Strix Halo tailnet:1235
+ExecStart=/usr/bin/socat TCP-LISTEN:1234,bind=192.168.35.12,reuseaddr,fork,keepalive TCP4:mobius.tailfd3639.ts.net:1235,keepalive
+```
+
+啟用：
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now gorgon-lan-proxy strix-lan-proxy
+```
+
+- 兩個 proxy 都**只 bind `192.168.35.12`**，不 bind `0.0.0.0`；Haruhi 的
+  `100.88.111.12` 上沒有 1234/1235 listener，tailnet ACL 維持只放行 `tcp:1235`。
+- 不需要為 SSH / AnyDesk / RustDesk 等區網服務開 tailnet ACL grant；
+  這些服務維持只由區網存取。
+- Haruhi 的 `ufw` 目前是 inactive；若啟用 UFW，需另外允許區網來源連
+  `tcp:1234` / `tcp:1235`。
+
+### tailscaled 停機時
+
+unit 只用 `After=` / `Wants=tailscaled.service`，**沒有** `Requires=` /
+`BindsTo=`：
+
+- `tailscaled` 停掉時 proxy 仍會 active、仍監聽區網 port；新連線會因
+  MagicDNS 解析不到或沒有 `tailscale0` 路由而失敗，不會 fallback 到公網。
+- `tailscaled` 恢復後，新連線自動成功（`socat` 每次連線解析 MagicDNS），
+  不需要重啟 proxy；既有連線會斷。
+- 因此 `tailscaled` 掛掉時 `systemctl status` 仍會顯示 active；健康檢查要看
+  `curl http://192.168.35.12:1234/health/liveliness`（Strix）或
+  `curl http://192.168.35.12:1235/health/liveliness`（Gorgon）。
+
+### 驗證（2026-12-17）
+
+- `ss -tlnp` → 只有 `192.168.35.12:1234`、`192.168.35.12:1235`；
+  `100.88.111.12` 上沒有 1234/1235。
+- 區網入口 `/health/liveliness`：Strix `:1234` → 200、Gorgon `:1235` → 200。
+- 區網入口 `/v1/models` 不帶 key：兩邊都 401（Bearer 認證仍有效）。
+- `tailscale debug netmap`：PacketFilter 仍只有 IPv4/IPv6 `tcp:1235`。
 
 ## 驗證（2026-12-17）
 

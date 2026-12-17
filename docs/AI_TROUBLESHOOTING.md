@@ -36,6 +36,12 @@
   tailnet only，見 `docs/TAILSCALE.md`）。`tailscaled` 是 host 層 systemd
   服務（開機自動起），與 LiteLLM 無關：LiteLLM 沒跑時 tailnet 入口一樣連不上，
   仍要 `halopoint service up`。
+* 同區網但沒有 Tailscale 的電腦可走 Haruhi（`192.168.35.12`）代理：
+  Strix `:1234`、Gorgon `:1235`（haruhi 的 `strix-lan-proxy` /
+  `gorgon-lan-proxy`，host 層 systemd）。Haruhi 的 `tailscaled` 在跑才通；
+  `tailscaled` 沒跑時 proxy 仍 active 但連線失敗。健康檢查看
+  `http://192.168.35.12:1234/health/liveliness`（Strix）與 `:1235`（Gorgon），
+  200 才正常；詳見 `docs/TAILSCALE.md`。
 
 相關檔案：
 

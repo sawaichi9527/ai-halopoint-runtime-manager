@@ -20,7 +20,10 @@ fallback（依主機，`litellm.env` 的 `LITELLM_FALLBACKS`）：Strix = `gufo-
 兩台 Halo 都有 Tailscale 入口：Strix `http://100.88.111.217:1235/v1`、Gorgon
 `http://100.88.111.207:1235/v1`（各以 `tailscale serve --tcp=1235` 轉發到自身的
 `HOST_LAN_IP:1235`，tailnet only、無 Funnel；見 `docs/TAILSCALE.md`）。
-LiteLLM 綁定未變。
+LiteLLM 綁定未變。同區網（`192.168.35.0/24`）沒有 Tailscale 的電腦可經 Haruhi
+（`192.168.35.12`，tailnet `100.88.111.12`）的 systemd + `socat` 代理連到兩台
+Halo：Strix `:1234`、Gorgon `:1235`（只綁 Haruhi 區網 IP；ACL 不變；見
+`docs/TAILSCALE.md`）。
 
 ## Completed
 
@@ -65,6 +68,15 @@ LiteLLM 綁定未變。
   `tailscale serve --bg --tcp=1235 tcp://<HOST_LAN_IP>:1235` 暴露 LiteLLM，
   tailnet only、無 Funnel。LiteLLM/Gufo/Postgres 綁定與 compose 未改。
 
+- **Haruhi 區網代理（2026-12-17）**：Haruhi（`192.168.35.12`）於 host 層安裝
+  Tailscale 1.106.6 並加入同 tailnet（`100.88.111.12`，`haruhi.tailfd3639.ts.net`）；
+  以 `gorgon-lan-proxy.service`（區網 `:1235` → `mobiusgorgonhalo...:1235`）與
+  `strix-lan-proxy.service`（區網 `:1234` → `mobius...:1235`）— systemd + `socat` —
+  讓沒有 Tailscale 的同區網電腦連到兩台 Halo 的 LiteLLM。只綁 Haruhi 區網 IP；
+  Haruhi 的 `tailscale0` 沒有 1234/1235 listener；tailnet ACL 維持只放行 `tcp:1235`。
+  unit 沒有 `BindsTo`/`Requires`：`tailscaled` 停掉時 proxy 仍 active 但連線失敗且
+  無 fallback，恢復後新連線自動成功（`socat` 每次連線解析 MagicDNS）。
+
 - **Gorgon Halo（192.168.23.207）** 完成部署：BIOS UMA 1 GiB、GTT 160 GiB、123 GB 模型
   以 rsync 自 Strix 複製、LLM + LiteLLM 上線、ComfyUI 以 `ENGINE=compose` 納管。
   與 Strix 完全獨立，各自一把 LiteLLM master key。
@@ -93,6 +105,26 @@ LiteLLM 綁定未變。
 5. 換版本時走 `halopoint models check|update|rollback` + `docs/MODEL_SWAP.md` 的檢查清單。
 
 ## Validation evidence
+
+**Haruhi 區網代理（2026-12-17）**
+
+- `systemctl is-enabled gorgon-lan-proxy strix-lan-proxy` → enabled；
+  `is-active` → active
+- `ss -tlnp` → `192.168.35.12:1235`（Gorgon）、`192.168.35.12:1234`（Strix）；
+  `100.88.111.12` 沒有 1234/1235 listener
+- Haruhi `curl http://192.168.35.12:1234/health/liveliness` → 200；
+  `:1235` → 200
+- 兩邊 `/v1/models` 不帶 key → 401
+- Haruhi `tailscale debug netmap` PacketFilter → 只有 IPv4/IPv6 `tcp:1235`
+- Haruhi `tailscale serve status` → `No serve config`
+- 未驗證：未實際停掉 `tailscaled` 測 proxy 的失敗/恢復（依 unit 設定與
+  `socat` 每次連線解析 MagicDNS 推得）；未從其他 `192.168.35.x` 實體電腦測試，
+  只在 Haruhi 本機以區網 IP 測。
+- 文件：`docs/TAILSCALE.md` 補「區網電腦經 Haruhi 連線」；`docs/CLIENTS.md`、
+  `README.md`、`docs/README.md`、`docs/USER_QUICKSTART.md`、
+  `docs/AI_TROUBLESHOOTING.md`、`AGENTS.md`、`CHANGELOG.md` 同步補入口說明
+- 驗證：`./tests/lint.sh` → exit 0，全部通過（bash 語法、profile 欄位、
+  models.lock、LF、機密檔未被追蹤；shellcheck 未安裝故 skip）
 
 **Tailnet ACL 限 tcp:1235（2026-12-17）**
 

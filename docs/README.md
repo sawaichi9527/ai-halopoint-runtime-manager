@@ -9,7 +9,7 @@
 | [BENCHMARKS.md](BENCHMARKS.md) | 量測方式與紀錄 |
 | [FALLBACK_PLAN.md](FALLBACK_PLAN.md) | Phase 2 設計與決策過程 |
 | [LITELLM.md](LITELLM.md) | LiteLLM 入口層（金鑰、UI、資料庫、fallback） |
-| [TAILSCALE.md](TAILSCALE.md) | Strix / Gorgon Halo 的 Tailscale 入口（tailscale serve TCP 1235、位址、驗證） |
+| [TAILSCALE.md](TAILSCALE.md) | Strix / Gorgon Halo 的 Tailscale 入口（tailscale serve TCP 1235、位址、Haruhi 區網代理、驗證） |
 | [MODEL_SWAP.md](MODEL_SWAP.md) | 換模型版本並同步 lock / 服務 |
 | [USER_QUICKSTART.md](USER_QUICKSTART.md) | **給使用者**：四個指令、連線資訊 |
 | [AI_TROUBLESHOOTING.md](AI_TROUBLESHOOTING.md) | **給 AI**：分診、修復、驗證 runbook |

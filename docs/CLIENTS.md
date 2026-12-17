@@ -6,6 +6,7 @@
 |---|---|
 | Base URL | `http://<HOST_LAN_IP>:1235/v1`（LiteLLM 入口） |
 | Base URL（Tailscale tailnet） | Strix `http://100.88.111.217:1235/v1`、Gorgon `http://100.88.111.207:1235/v1`（MagicDNS 名稱見 [TAILSCALE.md](TAILSCALE.md)） |
+| Base URL（Haruhi 區網代理） | Gorgon `http://192.168.35.12:1235/v1`、Strix `http://192.168.35.12:1234/v1`（給同區網、沒有 Tailscale 的電腦；見 [TAILSCALE.md](TAILSCALE.md)） |
 | Model ID | `gufo-35b` |
 | API Key | **必要**：`Authorization: Bearer <LITELLM_MASTER_KEY>`（無 key → 401） |
 
@@ -59,6 +60,12 @@ ssh -N -L 1235:127.0.0.1:1235 eye@192.168.23.217
 兩台 Halo 已用 Tailscale 解決跨網段：`tailscale serve` 在 `tailscale0`
 上轉發 1235 到 LiteLLM，實際綁定不變、沒有對 `0.0.0.0` 發佈、沒有 Funnel，
 只有 tailnet 內裝置可連（見 [TAILSCALE.md](TAILSCALE.md)）。
+
+同區網（`192.168.35.0/24`）但沒有 Tailscale 的電腦，可經 Haruhi
+（`192.168.35.12`）的 systemd + `socat` 代理連線：Gorgon `:1235`、Strix
+`:1234`。代理只綁 Haruhi 的區網 IP；Haruhi 的 `tailscale0` 上沒有這兩個
+listener，tailnet ACL 維持只放行 `tcp:1235`，SSH / AnyDesk / RustDesk 等
+區網服務不需要因此開 tailnet ACL。細節見 [TAILSCALE.md](TAILSCALE.md)。
 
 ## Python
 
