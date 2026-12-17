@@ -76,6 +76,8 @@ Halo：Strix `:1234`、Gorgon `:1235`（只綁 Haruhi 區網 IP；ACL 不變；�
   Haruhi 的 `tailscale0` 沒有 1234/1235 listener；tailnet ACL 維持只放行 `tcp:1235`。
   unit 沒有 `BindsTo`/`Requires`：`tailscaled` 停掉時 proxy 仍 active 但連線失敗且
   無 fallback，恢復後新連線自動成功（`socat` 每次連線解析 MagicDNS）。
+  `docs/TAILSCALE.md` 記錄概念架構（systemd 管生命週期、`socat` 做 L4 TCP 轉發、
+  `tailscaled` 提供 tailnet 身分與路由；不啟用 subnet router/exit node）。
 
 - **Gorgon Halo（192.168.23.207）** 完成部署：BIOS UMA 1 GiB、GTT 160 GiB、123 GB 模型
   以 rsync 自 Strix 複製、LLM + LiteLLM 上線、ComfyUI 以 `ENGINE=compose` 納管。
@@ -120,9 +122,10 @@ Halo：Strix `:1234`、Gorgon `:1235`（只綁 Haruhi 區網 IP；ACL 不變；�
 - 未驗證：未實際停掉 `tailscaled` 測 proxy 的失敗/恢復（依 unit 設定與
   `socat` 每次連線解析 MagicDNS 推得）；未從其他 `192.168.35.x` 實體電腦測試，
   只在 Haruhi 本機以區網 IP 測。
-- 文件：`docs/TAILSCALE.md` 補「區網電腦經 Haruhi 連線」；`docs/CLIENTS.md`、
-  `README.md`、`docs/README.md`、`docs/USER_QUICKSTART.md`、
-  `docs/AI_TROUBLESHOOTING.md`、`AGENTS.md`、`CHANGELOG.md` 同步補入口說明
+- 文件：`docs/TAILSCALE.md` 補「區網電腦經 Haruhi 連線」與 systemd + `socat`
+  概念架構；`docs/CLIENTS.md`、`README.md`、`docs/README.md`、
+  `docs/USER_QUICKSTART.md`、`docs/AI_TROUBLESHOOTING.md`、`AGENTS.md`、
+  `CHANGELOG.md` 同步補入口說明
 - 驗證：`./tests/lint.sh` → exit 0，全部通過（bash 語法、profile 欄位、
   models.lock、LF、機密檔未被追蹤；shellcheck 未安裝故 skip）
 

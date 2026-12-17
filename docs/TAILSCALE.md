@@ -41,6 +41,9 @@ tailnet 裝置（筆電／手機／其他主機）
 
 （`tailscale serve` 的 TCP 轉發是 tailnet only、無 Funnel。）
 
+沒有 Tailscale 的區網電腦則經 Haruhi（`192.168.35.12`）的 systemd + `socat`
+代理入口連入；概念架構見〈區網電腦經 Haruhi 連線〉。
+
 每台各有兩個入口並存：
 
 | 主機 | 區網入口 | Tailscale 入口 | MagicDNS |
@@ -158,6 +161,48 @@ tailnet IP。
 Haruhi 的 Tailscale 是 1.106.6（Ubuntu 26.04 `resolute` 官方 apt repo，
 `tailscaled` enabled + active），沒有 `tailscale serve` 設定、沒有 Funnel；
 它只是 tailnet 節點，不是 subnet router 或 exit node。
+
+### 概念架構
+
+沒有自訂程式碼：systemd 管程序的啟動、重啟與日誌，`socat` 做 L4 TCP 轉發，
+`tailscaled` 提供 Haruhi 的 tailnet 身分與到 Halo 的傳輸路徑；應用層認證仍由
+各台 Halo 的 LiteLLM 負責。
+
+```text
+區網電腦（沒有 Tailscale）
+  │  HTTP :1234（Strix）／:1235（Gorgon）＋ Bearer key
+  ▼
+Haruhi eno1 192.168.35.12
+  │  systemd → socat（只 bind 192.168.35.12）
+  │  每個 TCP 連線 fork；重新解析 target 的 MagicDNS
+  ▼
+Haruhi tailscale0 100.88.111.12
+  │  WireGuard；tailnet ACL 只放行 tcp:1235
+  ▼
+Halo tailscale0:1235 → tailscale serve → Halo LiteLLM（192.168.23.207／.217:1235）
+  │  Bearer key 驗證、model id 與模型路由
+  └──────────── 回應沿原路回去 ────────────
+```
+
+| 元件 | 責任 |
+|---|---|
+| systemd | 開機啟動、異常重啟、日誌、sandbox；不處理封包 |
+| `socat` | accept 區網連線、對 tailnet target 建立 TCP 連線、雙向轉發 |
+| `tailscaled` | Haruhi 的 tailnet 位址與加密路由；不改變 ACL |
+| `tailscale serve`（Halo） | Halo tailnet `:1235` → `HOST_LAN_IP:1235` |
+| LiteLLM | Bearer key 認證、model 路由；區網代理不介入 |
+
+- 方向是「區網裝置 → tailnet 服務」。Tailscale 的 subnet router 是 tailnet →
+  實體網段，Serve 是 tailnet → 節點服務；這個方向沒有內建功能，所以在 Haruhi
+  上用一個一般的 tailnet 節點做 TCP proxy，不啟用 subnet router / exit node。
+- 這是 L4 轉發，不是 HTTP reverse proxy：不終止 TLS、不改寫 path/header、
+  不注入或驗證 key、不做快取或負載平衡。LiteLLM 的 API 路徑與認證不變。
+- 用 `socat` 而非 DNAT / IP forwarding：只需要開一條明確的 TCP 通道、只 bind
+  單一區網 IP，不用開 `ip_forward` 或加 NAT/路由規則；攻擊面較小。
+- 區網 client 沒有 tailnet 身分；Gorgon/Strix 看到的是 Haruhi 的 tailnet IP。
+  若之後要把區網使用者區分開來，用 LiteLLM virtual key（不要共用 master key）。
+- `tailscaled` 停機時 proxy 仍 listening，但新連線無法解析/連到 target；
+  恢復後新連線自動成功，見下節。
 
 ### systemd / socat
 

@@ -14,7 +14,7 @@
 - Haruhi（`192.168.35.12`，Tailscale `100.88.111.12`）以 systemd + `socat` 提供
   區網代理，讓沒有 Tailscale 的同區網電腦連到兩台 Halo 的 LiteLLM：Strix `:1234`、
   Gorgon `:1235`（只綁 Haruhi 區網 IP；tailnet ACL 維持只放行 `tcp:1235`）。
-  見 `docs/TAILSCALE.md`。
+  概念架構與失敗邊界見 `docs/TAILSCALE.md`。
 - Tailscale ACL 限制 tailnet 只放行 `tcp:1235`（Strix / Gorgon 兩台）；
   其他 port 從 tailnet 不可達，區網流量不受影響。
 - 文件：`docs/TAILSCALE.md` 記錄 Strix / Gorgon Halo 的 Tailscale 入口
