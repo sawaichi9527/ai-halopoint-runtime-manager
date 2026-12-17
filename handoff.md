@@ -17,6 +17,11 @@ fallback（依主機，`litellm.env` 的 `LITELLM_FALLBACKS`）：Strix = `gufo-
 → `aeon`（192.168.23.215:1234）→ `bbu`（192.168.23.161:1234）；Gorgon = 留空（超額直接 429）。
 同機 LM Studio **不在** `model_list`（2026-12-11 移除，理由見 `docs/LITELLM.md`）。
 
+兩台 Halo 都有 Tailscale 入口：Strix `http://100.83.217.35:1235/v1`、Gorgon
+`http://100.88.111.20:1235/v1`（各以 `tailscale serve --tcp=1235` 轉發到自身的
+`HOST_LAN_IP:1235`，tailnet only、無 Funnel；見 `docs/TAILSCALE.md`）。
+LiteLLM 綁定未變。
+
 ## Completed
 
 **主機與模型**
@@ -53,6 +58,12 @@ fallback（依主機，`litellm.env` 的 `LITELLM_FALLBACKS`）：Strix = `gufo-
 - `models check/update/rollback`、`cache list/reset`、`capabilities`、`install-cli.sh`。
 - 文件分工：`USER_QUICKSTART.md`（4 個指令）、`AI_TROUBLESHOOTING.md`（AI runbook）、
   `MODEL_SWAP.md`、`LITELLM.md`；`AGENTS.md` 規定故障先讀 runbook。
+- **Strix / Gorgon Halo Tailscale 入口（2026-12-17）**：兩台 host 層安裝
+  Tailscale 1.106.6（Ubuntu 26.04 `resolute` 官方 apt repo，`tailscaled` enabled），
+  同帳號登入同一個 tailnet：Strix `100.83.217.35`（`mobius.tailfd3639.ts.net`）、
+  Gorgon `100.88.111.20`（`mobiusgorgonhalo.tailfd3639.ts.net`）。各台執行
+  `tailscale serve --bg --tcp=1235 tcp://<HOST_LAN_IP>:1235` 暴露 LiteLLM，
+  tailnet only、無 Funnel。LiteLLM/Gufo/Postgres 綁定與 compose 未改。
 
 - **Gorgon Halo（192.168.23.207）** 完成部署：BIOS UMA 1 GiB、GTT 160 GiB、123 GB 模型
   以 rsync 自 Strix 複製、LLM + LiteLLM 上線、ComfyUI 以 `ENGINE=compose` 納管。
@@ -82,6 +93,26 @@ fallback（依主機，`litellm.env` 的 `LITELLM_FALLBACKS`）：Strix = `gufo-
 5. 換版本時走 `halopoint models check|update|rollback` + `docs/MODEL_SWAP.md` 的檢查清單。
 
 ## Validation evidence
+
+**Strix / Gorgon Halo Tailscale 入口（2026-12-17）**
+
+- 安裝：兩台 Tailscale 1.106.6（apt repo ubuntu/resolute）；`tailscaled` enabled + active
+- tailnet：`tailscale status` → Strix `100.83.217.35 mobius`、Gorgon
+  `100.88.111.20 mobiusgorgonhalo`（同 tailnet，sawaichi@）；介面 `tailscale0`
+- serve：Strix → `tcp://100.83.217.35:1235`、`mobius.tailfd3639.ts.net:1235`，
+  `--> tcp://192.168.23.217:1235`；Gorgon → `tcp://100.88.111.20:1235`、
+  `mobiusgorgonhalo.tailfd3639.ts.net:1235`，`--> tcp://192.168.23.207:1235`；
+  皆 tailnet only、無 Funnel 規則
+- 監聽：兩台 `ss -tlnp` → `tailscale0:1235`（tailscaled）與
+  `HOST_LAN_IP:1235`（litellm）；LiteLLM 綁定未改
+- 驗證：Strix `curl http://100.83.217.35:1235/health/liveliness` → 200、
+  `http://192.168.23.217:1235/health/liveliness` → 200；Gorgon
+  `http://100.88.111.20:1235/health/liveliness` → 200、
+  `http://192.168.23.207:1235/health/liveliness` → 200
+- 文件：新增 `docs/TAILSCALE.md`；README、docs/README、LITELLM、CLIENTS、
+  DEPLOY_GUFO、HOST_SETUP、AGENTS、USER_QUICKSTART、AI_TROUBLESHOOTING 補連結／說明
+- 驗證：`./tests/lint.sh` → exit 0，全部通過（bash 語法、profile 欄位、models.lock、
+  LF、機密檔未被追蹤；shellcheck 未安裝故 skip）
 
 **Gorgon 4 × 1M context 客製（2026-12-10）**
 

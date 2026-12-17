@@ -5,6 +5,7 @@
 | 項目 | 值 |
 |---|---|
 | Base URL | `http://<HOST_LAN_IP>:1235/v1`（LiteLLM 入口） |
+| Base URL（Tailscale tailnet） | Strix `http://100.83.217.35:1235/v1`、Gorgon `http://100.88.111.20:1235/v1`（MagicDNS 名稱見 [TAILSCALE.md](TAILSCALE.md)） |
 | Model ID | `gufo-35b` |
 | API Key | **必要**：`Authorization: Bearer <LITELLM_MASTER_KEY>`（無 key → 401） |
 
@@ -54,6 +55,10 @@ LAN 位址（`HOST_LAN_IP`），不對 `0.0.0.0` 發佈。小團隊區網視為�
 ```bash
 ssh -N -L 1235:127.0.0.1:1235 eye@192.168.23.217
 ```
+
+兩台 Halo 已用 Tailscale 解決跨網段：`tailscale serve` 在 `tailscale0`
+上轉發 1235 到 LiteLLM，實際綁定不變、沒有對 `0.0.0.0` 發佈、沒有 Funnel，
+只有 tailnet 內裝置可連（見 [TAILSCALE.md](TAILSCALE.md)）。
 
 ## Python
 

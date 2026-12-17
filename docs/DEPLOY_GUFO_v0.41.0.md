@@ -13,6 +13,11 @@
 
 **沒有 cluster、沒有多節點、沒有分散式。** 一進程一模型；要換模型就是換 profile。
 
+兩台 Halo 另有 tailnet 入口：`tailscale serve` 把 Strix
+`100.83.217.35:1235` 轉發到 `192.168.23.217:1235`、Gorgon
+`100.88.111.20:1235` 轉發到 `192.168.23.207:1235`，LiteLLM 仍只綁
+`HOST_LAN_IP`，只有 tailnet 內裝置可連，沒有 Funnel。見 [TAILSCALE.md](TAILSCALE.md)。
+
 ## 檔案落點
 
 | 內容 | 路徑 |
@@ -208,4 +213,5 @@ halopoint restart gufo-27b        # 只重啟這一條，35b 不受影響
 
 * Gufo **沒有認證、會忽略 API key**。因此只綁 `HOST_LAN_IP:1235`，不要 `0.0.0.0`。
 * 要給更多機器用，前面放反向代理（TLS + 存取控制 + 速率限制）或走 SSH 通道。
+* 兩台 Halo 的跨網段入口是 Tailscale（tailnet only，無 Funnel），不改綁定、不開 `0.0.0.0`；見 [TAILSCALE.md](TAILSCALE.md)。
 * 本專案不做開機常駐：沒有 systemd unit，重開機後由使用者手動 `halopoint use`。

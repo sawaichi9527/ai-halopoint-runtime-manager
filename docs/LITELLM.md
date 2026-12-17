@@ -20,6 +20,11 @@ clients ──► LiteLLM 192.168.23.217:1235  (API + /ui)
 **Gufo 只綁 loopback**，對外只剩 LiteLLM。客戶端的 `base_url` 仍是
 `http://192.168.23.217:1235/v1`，與 Phase 1 相同。
 
+兩台 Halo 各另有 tailnet 入口：LiteLLM 仍只綁各台的 `HOST_LAN_IP:1235`，由
+`tailscale serve --tcp=1235` 轉發到 Strix `100.83.217.35:1235`、
+Gorgon `100.88.111.20:1235`（tailnet only，無 Funnel）。
+詳見 [TAILSCALE.md](TAILSCALE.md)。
+
 ## 金鑰與資料庫
 
 | 檔案／服務 | 說明 |

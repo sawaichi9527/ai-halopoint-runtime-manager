@@ -97,6 +97,14 @@ Compose 內使用**數字 GID**（`VIDEO_GID` / `RENDER_GID`），因為 docker 
 getent group video render    # 填入 halopoint.env
 ```
 
+## Tailscale（兩台 Halo）
+
+兩台 Halo 都在 host 層安裝 Tailscale（官方 apt repo，Ubuntu 26.04 `resolute`），
+`tailscaled.service` 開機自動起；LiteLLM 的 tailnet 入口由各台執行
+`sudo tailscale serve --bg --tcp=1235 tcp://<HOST_LAN_IP>:1235` 提供，
+tailnet only、無 Funnel。Tailscale 與 `halopoint service up/down` 無關。
+細節、位址與驗證見 [TAILSCALE.md](TAILSCALE.md)。
+
 ## 鎖定記憶體
 
 `memlock` 不足時，GPU 工作可能停頓數秒（kernel 忙著搬頁）。

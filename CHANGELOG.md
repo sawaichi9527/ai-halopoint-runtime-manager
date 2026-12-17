@@ -11,6 +11,9 @@
 
 ### Added
 
+- 文件：`docs/TAILSCALE.md` 記錄 Strix / Gorgon Halo 的 Tailscale 入口
+  （apt repo 安裝、`tailscale serve --tcp=1235`、tailnet 位址與驗證）；
+  LiteLLM 綁定與 compose 未變，tailnet only、無 Funnel。
 - fallback 政策改為主機設定：`litellm.env` 的 `LITELLM_FALLBACKS`
   （留空＝嚴格模式 429；`"aeon,bbu"`＝依序 fallback）。Gorgon 留空、
   Strix 用 `aeon,bbu`，同一份 repo 可維持兩台不同策略。

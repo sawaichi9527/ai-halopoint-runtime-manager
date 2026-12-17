@@ -42,6 +42,8 @@ halopoint smoke
 ```
 
 服務位置：`http://<HOST_LAN_IP>:1235/v1`，model id `gufo-35b`。
+Strix Halo 與 Gorgon Halo 另提供 Tailscale tailnet 入口（`http://100.83.217.35:1235/v1`、
+`http://100.88.111.20:1235/v1`），見 [docs/TAILSCALE.md](docs/TAILSCALE.md)。
 詳見 [docs/CLIENTS.md](docs/CLIENTS.md)。
 
 ## 給使用者（只需要這些）
@@ -160,6 +162,7 @@ git push origin main --tags && git push github main --tags
 * [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — 量測紀錄
 * [docs/FALLBACK_PLAN.md](docs/FALLBACK_PLAN.md) — Phase 2 設計與 fallback 概念
 * [docs/LITELLM.md](docs/LITELLM.md) — LiteLLM 入口層：金鑰、UI、資料庫、疑難排解
+* [docs/TAILSCALE.md](docs/TAILSCALE.md) — Strix / Gorgon Halo 的 Tailscale 入口：tailscale serve、tailnet 位址、驗證
 * [docs/USER_QUICKSTART.md](docs/USER_QUICKSTART.md) — 使用者快速卡（四個指令）
 * [docs/AI_TROUBLESHOOTING.md](docs/AI_TROUBLESHOOTING.md) — **AI 用**的問題排除 runbook
 * [docs/MODEL_SWAP.md](docs/MODEL_SWAP.md) — 換模型版本：check / update / rollback

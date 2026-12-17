@@ -26,6 +26,13 @@ model    : gufo-35b 或 gufo-27b
 header   : Authorization: Bearer <key>      ← 沒有 key 會 401
 ```
 
+兩台 Halo 的 tailnet 入口（model 與 header 同上）：
+
+```text
+Strix  : http://100.83.217.35:1235/v1
+Gorgon : http://100.88.111.20:1235/v1
+```
+
 ## 出問題時
 
 **不要自己下指令去修。** 把下面三樣貼給 AI（OpenCode / 其他 agent）：
