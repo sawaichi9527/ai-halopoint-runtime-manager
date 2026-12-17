@@ -5,7 +5,7 @@
 | 項目 | 值 |
 |---|---|
 | Base URL | `http://<HOST_LAN_IP>:1235/v1`（LiteLLM 入口） |
-| Base URL（Tailscale tailnet） | Strix `http://100.83.217.35:1235/v1`、Gorgon `http://100.88.111.20:1235/v1`（MagicDNS 名稱見 [TAILSCALE.md](TAILSCALE.md)） |
+| Base URL（Tailscale tailnet） | Strix `http://100.88.111.217:1235/v1`、Gorgon `http://100.88.111.207:1235/v1`（MagicDNS 名稱見 [TAILSCALE.md](TAILSCALE.md)） |
 | Model ID | `gufo-35b` |
 | API Key | **必要**：`Authorization: Bearer <LITELLM_MASTER_KEY>`（無 key → 401） |
 

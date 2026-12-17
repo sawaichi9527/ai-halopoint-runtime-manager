@@ -42,8 +42,8 @@ halopoint smoke
 ```
 
 服務位置：`http://<HOST_LAN_IP>:1235/v1`，model id `gufo-35b`。
-Strix Halo 與 Gorgon Halo 另提供 Tailscale tailnet 入口（`http://100.83.217.35:1235/v1`、
-`http://100.88.111.20:1235/v1`），見 [docs/TAILSCALE.md](docs/TAILSCALE.md)。
+Strix Halo 與 Gorgon Halo 另提供 Tailscale tailnet 入口（`http://100.88.111.217:1235/v1`、
+`http://100.88.111.207:1235/v1`），見 [docs/TAILSCALE.md](docs/TAILSCALE.md)。
 詳見 [docs/CLIENTS.md](docs/CLIENTS.md)。
 
 ## 給使用者（只需要這些）

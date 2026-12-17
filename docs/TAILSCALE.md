@@ -18,7 +18,7 @@ Gufo / LiteLLM 改成 `0.0.0.0`，就在 host 層加 Tailscale，並用
 
 ```text
 tailnet 裝置（筆電／手機／其他主機）
- ├─ http://100.83.217.35:1235/v1
+ ├─ http://100.88.111.217:1235/v1
  │     ▼ tailscaled@Strix（tailscale0:1235）
  │     ▼ tcp://192.168.23.217:1235
  │   LiteLLM 192.168.23.217:1235（host network，Bearer key）
@@ -27,7 +27,7 @@ tailnet 裝置（筆電／手機／其他主機）
  │     ├─ aeon      192.168.23.215:1234（GB10）
  │     └─ bbu       192.168.23.161:1234
  │   Postgres 16  127.0.0.1:5433
- └─ http://100.88.111.20:1235/v1
+ └─ http://100.88.111.207:1235/v1
        ▼ tailscaled@Gorgon（tailscale0:1235）
        ▼ tcp://192.168.23.207:1235
      LiteLLM 192.168.23.207:1235（host network，Bearer key）
@@ -44,8 +44,8 @@ tailnet 裝置（筆電／手機／其他主機）
 
 | 主機 | 區網入口 | Tailscale 入口 | MagicDNS |
 |---|---|---|---|
-| Strix Halo | `http://192.168.23.217:1235/v1` | `http://100.83.217.35:1235/v1` | `http://mobius.tailfd3639.ts.net:1235/v1` |
-| Gorgon Halo | `http://192.168.23.207:1235/v1` | `http://100.88.111.20:1235/v1` | `http://mobiusgorgonhalo.tailfd3639.ts.net:1235/v1` |
+| Strix Halo | `http://192.168.23.217:1235/v1` | `http://100.88.111.217:1235/v1` | `http://mobius.tailfd3639.ts.net:1235/v1` |
+| Gorgon Halo | `http://192.168.23.207:1235/v1` | `http://100.88.111.207:1235/v1` | `http://mobiusgorgonhalo.tailfd3639.ts.net:1235/v1` |
 
 API 路徑、model id、Bearer key 與區網入口完全相同（各台的 master key 不同）；
 Tailscale 只換了網路路徑，沒有新增認證層。
@@ -59,7 +59,7 @@ Tailscale 只換了網路路徑，沒有新增認證層。
 | OS / kernel | Ubuntu 26.04.1 LTS（resolute）/ 7.0.0-48-generic | 同左 |
 | Tailscale | 1.106.6，官方 apt repo（`pkgs.tailscale.com/stable/ubuntu`，`resolute`） | 同左 |
 | daemon | `tailscaled.service`（systemd，enabled + active，開機自動起） | 同左 |
-| Tailnet IP | `100.83.217.35`（IPv6 `fd7a:115c:a1e0::e136:d929`） | `100.88.111.20`（IPv6 `fd7a:115c:a1e0::ca36:6f15`） |
+| Tailnet IP | `100.88.111.217`（IPv6 `fd7a:115c:a1e0::e136:d929`） | `100.88.111.207`（IPv6 `fd7a:115c:a1e0::ca36:6f15`） |
 | MagicDNS | `mobius.tailfd3639.ts.net` | `mobiusgorgonhalo.tailfd3639.ts.net` |
 | 介面 | `tailscale0` | `tailscale0` |
 | 管理方式 | CLI（`tailscale` / `tailscaled`），**未安裝桌面 App** | 同左 |
@@ -118,33 +118,60 @@ sudo tailscale serve --bg --tcp=8188 tcp://192.168.23.207:8188
 
 ```text
 $ tailscale status
-100.83.217.35   mobius            sawaichi@  linux  -
-100.88.111.20   mobiusgorgonhalo  sawaichi@  linux  -
+100.88.111.217   mobius            sawaichi@  linux  -
+100.88.111.207   mobiusgorgonhalo  sawaichi@  linux  -
 
 # 217
 $ tailscale serve status
 |-- tcp://mobius.tailfd3639.ts.net:1235 (tailnet only)
-|-- tcp://100.83.217.35:1235
+|-- tcp://100.88.111.217:1235
 |-- tcp://[fd7a:115c:a1e0::e136:d929]:1235
 |--> tcp://192.168.23.217:1235
 $ ss -tlnp | grep ':1235'
-... 100.83.217.35%tailscale0:1235 ... users:(("tailscaled",...))
+... 100.88.111.217%tailscale0:1235 ... users:(("tailscaled",...))
 ... 192.168.23.217:1235 ... users:(("litellm",...))
-$ curl http://100.83.217.35:1235/health/liveliness   → 200
+$ curl http://100.88.111.217:1235/health/liveliness   → 200
 $ curl http://192.168.23.217:1235/health/liveliness  → 200
 
 # 207
 $ tailscale serve status
 |-- tcp://mobiusgorgonhalo.tailfd3639.ts.net:1235 (tailnet only)
-|-- tcp://100.88.111.20:1235
+|-- tcp://100.88.111.207:1235
 |-- tcp://[fd7a:115c:a1e0::ca36:6f15]:1235
 |--> tcp://192.168.23.207:1235
 $ ss -tlnp | grep ':1235'
-... 100.88.111.20%tailscale0:1235 ... users:(("tailscaled",...))
+... 100.88.111.207%tailscale0:1235 ... users:(("tailscaled",...))
 ... 192.168.23.207:1235 ... users:(("litellm",...))
-$ curl http://100.88.111.20:1235/health/liveliness   → 200
+$ curl http://100.88.111.207:1235/health/liveliness   → 200
 $ curl http://192.168.23.207:1235/health/liveliness  → 200
 ```
+
+## 變更 Tailscale IP（admin console）
+
+Tailscale IPv4 可由 tailnet 管理員在 admin console 的 Machines → Edit，
+或用 API（`POST https://api.tailscale.com/api/v2/device/{deviceId}/ip`）修改；
+不能在主機上用 `tailscale up` 指定。2026-12-17 已改為（MagicDNS 不變）：
+
+| 主機 | Tailscale IPv4 |
+|---|---|
+| Strix Halo（217） | `100.88.111.217` |
+| Gorgon Halo（207） | `100.88.111.207` |
+
+**`tailscale serve` 不需要重設**：serve 設定跟著節點身分走，改 IP 後會自動
+改用新 IP（`tailscale serve status` 直接顯示新位址；`target` 仍指向 LAN 的
+`HOST_LAN_IP:1235`）。實測新 IP `/health/liveliness` → 200，舊 IP → 000。
+
+若 listener 有殘留（`ss -tlnp` 仍見舊 IP），可讓 tailscaled 重新綁定：
+
+```bash
+sudo systemctl restart tailscaled                  # 短暫中斷 tailnet；serve 設定保留
+# 或：只重設 serve 規則
+sudo tailscale serve --tcp=1235 off
+sudo tailscale serve --bg --tcp=1235 tcp://<HOST_LAN_IP>:1235
+```
+
+客戶端、ACL、監控或文件若有寫死舊 IP，需自行更新；長期請用 MagicDNS 名稱，
+避免 IP 變更時要逐處改。
 
 ## 疑難排解
 

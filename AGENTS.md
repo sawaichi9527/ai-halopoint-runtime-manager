@@ -84,7 +84,7 @@ halopoint bench        # 需服務已啟動
 - 模型在 nvme0（`/mnt/m88/halopoint_models`，冷資料），快取在 nvme1（`~/docker-stacks`）。
 - `/mnt/m88/ai_models` 屬於 LM Studio，**不改動、不刪除**；只可作一次性唯讀複製來源。
 - Gufo 沒有認證：port 只綁 `HOST_LAN_IP`，不可改 0.0.0.0。
-- 兩台 Halo 都有 Tailscale 1.106.6：Strix `100.83.217.35`、Gorgon `100.88.111.20`；
+- 兩台 Halo 都有 Tailscale 1.106.6：Strix `100.88.111.217`、Gorgon `100.88.111.207`；
   LiteLLM 各經 `tailscale serve --tcp=1235` 給 tailnet（tailnet only，無 Funnel）。
   不要改 LiteLLM/Gufo 的綁定；細節見 `docs/TAILSCALE.md`。
 - GTT 與 UMA 依主機而異（見上）；不要假設兩台相同。

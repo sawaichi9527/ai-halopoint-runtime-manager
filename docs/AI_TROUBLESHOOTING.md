@@ -31,8 +31,8 @@
 * fallback 鏈：`gufo-35b`、`gufo-27b` → `aeon`（192.168.23.215:1234）→ `bbu`
   （192.168.23.161:1234）。同機 LM Studio 不在鏈上（見 `docs/LITELLM.md`）。
 * **重開機後什麼都不會自動起**，必須 `halopoint service up`。
-* 兩台 Halo 都有 Tailscale 入口：Strix `http://100.83.217.35:1235`、
-  Gorgon `http://100.88.111.20:1235`（Gorgon 的區網位址為 `192.168.23.207`；
+* 兩台 Halo 都有 Tailscale 入口：Strix `http://100.88.111.217:1235`、
+  Gorgon `http://100.88.111.207:1235`（Gorgon 的區網位址為 `192.168.23.207`；
   tailnet only，見 `docs/TAILSCALE.md`）。`tailscaled` 是 host 層 systemd
   服務（開機自動起），與 LiteLLM 無關：LiteLLM 沒跑時 tailnet 入口一樣連不上，
   仍要 `halopoint service up`。
