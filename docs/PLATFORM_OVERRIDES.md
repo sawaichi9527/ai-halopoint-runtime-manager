@@ -2,7 +2,7 @@
 
 Gufo runtime 現為 **v0.43.0**（`ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0`）。
 `runtimes.d/*.conf` 是兩台主機共用的基準；平台專屬值依
-[DEPLOY_GUFO](DEPLOY_GUFO_v0.41.0.md#主機專屬覆寫per-host-override) 的覆寫機制放在
+[DEPLOY_GUFO](DEPLOY_GUFO_v0.43.0.md#主機專屬覆寫per-host-override) 的覆寫機制放在
 `~/docker-stacks/config/runtimes.d/<profile>.conf`（不進 git）。
 
 ## 共用基準（runtimes.d）

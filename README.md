@@ -167,7 +167,8 @@ git push origin main --tags && git push github main --tags
 ## 文件
 
 * [docs/HOST_SETUP_AMD_HALO.md](docs/HOST_SETUP_AMD_HALO.md) — BIOS、kernel、GTT、權限
-* [docs/DEPLOY_GUFO_v0.41.0.md](docs/DEPLOY_GUFO_v0.41.0.md) — 部署與參數
+* [docs/DEPLOY_GUFO_v0.43.0.md](docs/DEPLOY_GUFO_v0.43.0.md) — 現行版本部署與參數
+* [docs/DEPLOY_GUFO_v0.41.0.md](docs/DEPLOY_GUFO_v0.41.0.md) — 歷史：0.41.0 時代部署紀錄
 * [docs/MODEL_QWEN4_ABLIT.md](docs/MODEL_QWEN4_ABLIT.md) — 模型來源、MTP 時間線、digest
 * [docs/CLIENTS.md](docs/CLIENTS.md) — hermes / opencode / dsh 連線
 * [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — 量測紀錄

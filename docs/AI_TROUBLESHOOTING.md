@@ -90,7 +90,7 @@ curl -s http://127.0.0.1:1934/props
 | `ram_budget_below_context` | `CACHE_RAM_BYTES` 太小 | 調回 8 GiB（profile） |
 | `insufficient_memory` / 主機可用記憶體 < 2 GiB | 與其他服務搶記憶體 | 先 `halopoint service down` 再單獨起 |
 | 載入卡住超過 3 分鐘 | 磁碟或快取異常 | §4.3 快取重置 |
-| `unknown option` / `unexpected argument` | profile 與 Gufo 版本 CLI 不相容 | 對照 `docs/DEPLOY_GUFO_v0.41.0.md` §參數表 |
+| `unknown option` / `unexpected argument` | profile 與 Gufo 版本 CLI 不相容 | 對照 `docs/DEPLOY_GUFO_v0.43.0.md` 與 profile/override |
 
 ### 3.2 容器 exit
 

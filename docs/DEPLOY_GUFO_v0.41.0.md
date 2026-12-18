@@ -1,5 +1,8 @@
 # 部署：Gufo v0.41.0 單機（Qwen4-35B-A3B）
 
+> **歷史文件**：此文件記錄 Gufo v0.41.0 時代的部署。現行版本與參數見
+> [DEPLOY_GUFO_v0.43.0.md](DEPLOY_GUFO_v0.43.0.md) 與 [PLATFORM_OVERRIDES.md](PLATFORM_OVERRIDES.md)。
+
 ## 拓撲
 
 ```
