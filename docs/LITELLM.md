@@ -157,3 +157,31 @@ Gorgon 沒有這個用法，維持 4。這一層是閘道的最後防線（客�
 | 請求一直落到 aeon | 主線在冷卻或被 health check 標為 unhealthy；`halopoint litellm status` 看 healthy_endpoints |
 | 401 但 key 正確 | `litellm.env` 改過但沒重啟：`halopoint litellm restart` |
 | 27B 請求 timeout | 提高 `request_timeout`，或縮短 prompt |
+
+## 可選設定評估（LiteLLM 1.114.x，2026-12-19；目前皆未啟用）
+
+原則：**四項都先維持預設（未啟用）**。以下記錄官方語意、本部署現況與未來重評估條件，
+供升級時參考。
+
+| 選項 | 官方語意 | 本部署現況 | 決定／重評估條件 |
+|---|---|---|---|
+| `stream_ttft_timeout` | streaming 第一個輸出逾時 → retry／fallback；可設在 `litellm_params`（per deployment）或 per request；**數字秒**（字串如 `"2s"` 會被忽略）；hidden reasoning 不算輸出，tool call 開始或 refusal 算；涵蓋 async chat、`/v1/messages`、non-background Responses | 兩台 `request_timeout: 900`；Gorgon `fallbacks: []`、`num_retries: 0`；Strix `gufo-35b → [aeon, bbu]`、`num_retries: 1` | **不啟用**。計時包含 prefill（gufo 官方實測 Qwen3.8-27B 101,545 tokens 冷 prefill 280.4s；我們 context 512K／1M 可能更久）。Gorgon 無 fallback，逾時只提前回錯誤；兩台已有 `request_timeout` 900 與 gufo `--stall-timeout-ms 120000`。要加速 Strix 靜音 stream failover 前，先用 token-monitor 的 TTFT p95/p99 量測最壞 prefill，再只對 Strix `gufo-35b` 設「高於最壞值＋餘裕」 |
+| `use_spend_logs_ledger` | 未設／false：Python 普通請求走 spend queues（in-memory／Redis），不寫 ledger row；`true`：每筆都走 SpendLogs ledger。Rust gateway 請求與 customer usage 本來就走 ledger | 無 `LITELLM_RUST_FIRST`、無 Redis、無 customer org；`LiteLLM_SpendLogDelivery` 全部 applied（Gorgon 2,869／Strix 3,103）；`LiteLLM_SpendLogs` 38,657／54,820 筆；virtual key 0／1 把 | **維持未設**。要重新評估：啟用 Rust gateway、使用 customer/team 帳務，或需要每筆請求的 ledger 精確性 |
+| `--reset_pipelined_requests` | 預設 off；同一 HTTP/1.1 連線上一個 response 未完又來新 request 時重置連線。另有只記錄不重置的 `--log_pipelined_requests`（`LOG_PIPELINED_REQUESTS=True`）；支援 Uvicorn（h11／httptools）與 `--run_gunicorn`，`--run_hypercorn`／`--run_granian` 會忽略並警告 | 客戶端是標準 OpenAI SDK／curl 類 HTTP/1.1 keep-alive，沒有 pipelining 需求；log 無 `/v1/messages` 流量 | **維持 off**。日後若懷疑 client／proxy pipelining，先只開 `--log_pipelined_requests` 診斷 |
+| `model_info.mode` | 官方 PR #55457：**只影響 Rust gateway 的 admit**（`chat`／`completion` 允許 Rust 服務）。Python 路徑下 `/v1/messages` 未設定、`chat`、`completion` 行為相同；`embedding`／`responses`／`batch`／`image_generation` 仍走 Python | 未設 `LITELLM_RUST_FIRST`（走 Python）、無 `/v1/messages` 流量、`model_info` 無 `mode` | **不設**。若未來啟用 Rust gateway，再考慮為 gufo deployments 加 `mode: chat` |
+
+### 本次查驗環境（2026-12-19）
+
+- LiteLLM **1.114.1**；未設 `LITELLM_RUST_FIRST`（Python 路徑）；無 Redis；兩台 `request_timeout: 900`。
+- Gorgon：`fallbacks: []`、`context_window_fallbacks: []`、`num_retries: 0`（嚴格模式）。
+- Strix：`gufo-35b: [aeon, bbu]`、`gufo-27b: [aeon, bbu]`、`context_window_fallbacks: gufo-27b: [aeon]`、`num_retries: 1`。
+- `/v1/messages` 在兩台 LiteLLM log 命中 0 次；pipelined 相關訊息 0 次（旗標未開，本來就不會記錄）。
+
+### 來源
+
+- [PR #55735（stream_ttft_timeout）](https://github.com/BerriAI/litellm/pull/55735)
+- [PR #58604（use_spend_logs_ledger）](https://github.com/BerriAI/litellm/pull/58604)
+- [PR #55457（model_info.mode / Rust gateway admit）](https://github.com/BerriAI/litellm/pull/55457)
+- [CLI Arguments](https://docs.litellm.ai/docs/proxy/cli)、[Server Tuning](https://docs.litellm.ai/docs/proxy/server_tuning)
+- [v1.114.0 release notes](https://docs.litellm.ai/release_notes/v1.114.0/v1-114-0)
+- [gufo cache.md（冷 prefill 實測）](https://github.com/gufo-org/gufo/blob/v0.43.0/docs/cache.md)

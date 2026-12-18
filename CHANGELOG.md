@@ -11,6 +11,7 @@
 
 ### Changed
 
+- 文件：`docs/LITELLM.md` 新增「可選設定評估（1.114.x）」——`stream_ttft_timeout`、`use_spend_logs_ledger`、`--reset_pipelined_requests`、`model_info.mode` 目前皆未啟用、原因與未來重評估條件。
 - LiteLLM 1.113.0 → 1.114.1（image digest `978a6546…`）；既有 config／env／compose 參數不變，升級前 DB 備份與 migration dry-run 通過（9 個 pending）；1.114.1 無新增 migration。
 - Gufo runtime 升級 0.41.0 → 0.43.0（含 0.42 的穩定性修正與 0.43 的 per-slot `/metrics`）。
 - `--max-request-bytes` 32 MiB → 128 MiB（對齊 0.43 預設）。
