@@ -11,6 +11,7 @@
 
 ### Changed
 
+- LiteLLM 1.113.0 → 1.114.1（image digest `978a6546…`）；既有 config／env／compose 參數不變，升級前 DB 備份與 migration dry-run 通過（9 個 pending）；1.114.1 無新增 migration。
 - Gufo runtime 升級 0.41.0 → 0.43.0（含 0.42 的穩定性修正與 0.43 的 per-slot `/metrics`）。
 - `--max-request-bytes` 32 MiB → 128 MiB（對齊 0.43 預設）。
 - 新增 `CACHE_DISK_MAX_AGE`（renderer 支援與 profile 預設 24h；Strix 覆寫 168h）。

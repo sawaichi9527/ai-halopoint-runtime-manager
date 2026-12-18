@@ -25,6 +25,21 @@ clients ──► LiteLLM 192.168.23.217:1235  (API + /ui)
 Gorgon `100.88.111.207:1235`（tailnet only，無 Funnel）。
 詳見 [TAILSCALE.md](TAILSCALE.md)。
 
+## 版本
+
+- Image：`docker.litellm.ai/berriai/litellm@sha256:978a6546f3789c5632eed2416c3fd9e908632d7ce330ab9ba3d48fe1022029d6`
+  （LiteLLM **1.114.1**，2026-12-19 由 1.113.0 升級）。
+- 既有 `config.yaml`、`litellm.env`、compose 參數不需變更；只更新 image digest。
+- 升級注意：
+  - 1.113.7/1.114.1 起 client 的 `Content-Type` 需與 body 一致（JSON 用
+    `application/json`），否則 key 檢查可能回 401/403。
+  - 1.114.0 的 DB migrations 已於升級時套用（278 筆）；1.114.1 本身無新增 migration。
+    一個 destructive migration（`restore_daily_team_spend_key`）會等 1 小時。
+  - 官方 Docker image 已含 `meteorjson`；只有 pip 安裝才需 `litellm[proxy]`。
+  - 新可選參數（本部署未啟用）：`stream_ttft_timeout`、
+    `--reset_pipelined_requests`、`use_spend_logs_ledger`、`user_url_*`（MCP 用）。
+  - 升級前 DB 備份在 `~/backups/litellm-upgrade-<timestamp>/`。
+
 ## 金鑰與資料庫
 
 | 檔案／服務 | 說明 |
