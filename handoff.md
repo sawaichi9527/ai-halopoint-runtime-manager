@@ -108,6 +108,26 @@ Halo：Strix `:1234`、Gorgon `:1235`（只綁 Haruhi 區網 IP；ACL 不變；�
 
 ## Validation evidence
 
+**GitHub → Forgejo 同步（2026-12-18）**
+
+- 命令：`git fetch github --prune` → `4201cbb..8a3fa55 main`；
+  `git merge --ff-only github/main` → fast-forward；`git push origin main`
+  → `f481179..8a3fa55`
+- 驗證：`git ls-remote github refs/heads/main` 與
+  `git ls-remote origin refs/heads/main` 皆為
+  `8a3fa55c6161dbf35f29a37f5f3dc61118f7fb2c`
+- 靜態檢查（Windows PowerShell 等價檢查，2026-12-18 09:18:42 +08:00，
+  Duration 0.158 s，exit 0）：LF 23 檔 OK、`models.lock` 11 筆 OK、
+  `config/halopoint.env` 未被追蹤；失敗 0 項
+- `bash tests/lint.sh`：Windows 環境無 `bash`（not recognized，exit 1，
+  Skip）；未在 Linux 主機重跑
+- Runtime test：N/A（同步內容僅文件：`AGENTS.md`、`CHANGELOG.md`、
+  `README.md`、`docs/*`、`handoff.md`；無程式或執行設定變更）
+- Test environment：Windows 工作目錄 `D:\workspace\ai-halopoint-runtime-manager`
+  （git）；DUT／firmware N/A
+- Artifacts：無
+- 未驗證：Linux 上 `./tests/lint.sh`、遠端 Halo runtime
+
 **Haruhi 區網代理（2026-12-17）**
 
 - `systemctl is-enabled gorgon-lan-proxy strix-lan-proxy` → enabled；
