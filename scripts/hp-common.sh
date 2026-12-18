@@ -95,7 +95,7 @@ hp_load_profile() {
   unset RUNTIME_ID ENGINE IMAGE DISPLAY_NAME MODEL_SUBDIR MODEL_FILE \
         ROLE MODE MMPROJ_FILE DFLASH_FILE SERVED_MODEL_NAME CONTEXT SESSIONS PORT \
         SPECULATIVE DFLASH_MODEL REASONING_EFFORT CACHE_RAM_BYTES \
-        CACHE_DISK_BYTES RESTART_POLICY MAX_CONNECTIONS MAX_PENDING \
+        CACHE_DISK_BYTES CACHE_DISK_MAX_AGE RESTART_POLICY MAX_CONNECTIONS MAX_PENDING \
         STALL_TIMEOUT_MS KV_KIB_PER_TOKEN BIND_ADDR MAX_TOKENS MAX_REQUEST_BYTES \
         MODEL_REPO MODEL_REV MMPROJ_REPO MMPROJ_REV MMPROJ_REMOTE_FILE \
         DFLASH_REPO DFLASH_REV DFLASH_REMOTE_FILE
@@ -260,12 +260,14 @@ hp_port_listening() {
 
 # ---- 渲染 compose ----------------------------------------------------
 hp_render_compose() {
-  local spec_line dflash_line mmproj_line
+  local spec_line dflash_line mmproj_line cache_disk_age_line
   spec_line="      --speculative ${SPECULATIVE}"
   dflash_line=""
   [[ -n "${DFLASH_FILE:-}" ]] && dflash_line="      --dflash-model /models/${DFLASH_FILE}"
   mmproj_line=""
   [[ -n "${MMPROJ_FILE:-}" ]] && mmproj_line="      --mmproj /models/${MMPROJ_FILE}"
+  cache_disk_age_line=""
+  [[ -n "${CACHE_DISK_MAX_AGE:-}" ]] && cache_disk_age_line="      --cache-disk-max-age ${CACHE_DISK_MAX_AGE}"
 
   mkdir -p "${HP_STACK_DIR}" "${HP_CACHE_DIR}" "${HP_LOG_DIR}"
   chmod 700 "${HP_STACK_DIR}"
@@ -325,6 +327,7 @@ ${mmproj_line}
       --cache-ram-bytes ${CACHE_RAM_BYTES}
       --cache-disk /cache
       --cache-disk-bytes ${CACHE_DISK_BYTES}
+${cache_disk_age_line}
 YAML
 
   # 移除條件式留下的空行

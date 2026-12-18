@@ -1,7 +1,7 @@
 # ai-halopoint-runtime-manager
 
 在 **AMD Halo（Strix Halo 128 GB / Gorgon Halo 192 GB）** 單機上部署與管理
-OpenAI 相容 AI 服務。目前引擎是 **Gufo v0.41.0**，模型是 **Qwen4-35B-A3B
+OpenAI 相容 AI 服務。目前引擎是 **Gufo v0.43.0**，模型是 **Qwen4-35B-A3B
 abliterated（UD-Q4_K_XL）＋ 2026-12-07 官方 MTP 權重**。
 
 概念上是 `ai-gb10-cluster-runtime-manager` 的單機版：同樣「profile 是唯一權威、

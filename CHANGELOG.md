@@ -9,6 +9,15 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Gufo runtime 升級 0.41.0 → 0.43.0（含 0.42 的穩定性修正與 0.43 的 per-slot `/metrics`）。
+- `--max-request-bytes` 32 MiB → 128 MiB（對齊 0.43 預設）。
+- 新增 `CACHE_DISK_MAX_AGE`（renderer 支援與 profile 預設 24h；Strix 覆寫 168h）。
+- 共用快取預設：gufo-35b 14 GiB RAM / 64 GiB disk；gufo-27b 18 GiB RAM / 32 GiB disk，
+  依官方 sizing 消除 `ram_budget_below_context`。
+- 平台覆寫與 TTL 依據記錄於 `docs/PLATFORM_OVERRIDES.md`。
+
 ### Added
 
 - Haruhi（`192.168.35.12`，Tailscale `100.88.111.12`）以 systemd + `socat` 提供
