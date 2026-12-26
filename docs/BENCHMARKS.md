@@ -322,6 +322,27 @@ SC117 UD-Q4_K_XL（`a61b6957…`）。`gufo-35b`：Strix 既有 profile（512K×
 * DFlash2 接受率 60.4%，低於 0.41.0 時代 Strix 的 ~67%；0.45 改動了 drafter 的輸入
   （讀 trunk BF16 embedding／Q6_K head、移除 Q8_0 head copy），接受率下降但吞吐仍小勝 C2。
 
+## 0.45.0 升級後 A/B：Gorgon（1M×4，2026-12-27）
+
+Image `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0`（build `3b440f2`）、同一份
+SC117 UD-Q4_K_XL（`a61b6957…`）、`4 × 1048576 ctx / MAX_TOKENS 262144`、`thinking on`、
+256 output tokens、`temperature 0`、前綴全命中。量測前停 `gufo-27b`、`comfyui`、LiteLLM。
+DFlash2 以暫用 host override 對齊 4×1M（`CONTEXT=1048576`、`SESSIONS=4`、
+`MAX_TOKENS=262144`、`CACHE_RAM_BYTES=30064771072`）；測完已刪除，profile 回到 repo 4×256K。
+每組 3 次量測。
+
+| profile | 模式 | C1 | C2 | C3 | C4 | 接受率（weighted） |
+|---|---|---:|---:|---:|---:|---:|
+| `gufo-35b` | MTP（內建） | **110.9 / 110.2 / 110.2**（110.4） | 173.2 / 179.0 / 175.8（176.0） | **232.3 / 229.4 / 231.5**（231.1） | **281.2 / 276.4 / 273.9**（277.2） | **70.8%**（5,169 / 7,301） |
+| `gufo-35b-df2` | DFlash2（0.22 GiB drafter） | 104.2 / 105.0 / 105.0（104.7） | **179.7 / 181.2 / 180.7**（180.5） | 224.5 / 221.2 / 220.2（222.0） | 274.2 / 266.7 / 265.5（268.8） | 60.6%（5,270 / 8,692） |
+
+**結論**
+
+* 與 Strix 相同：**MTP 在 C1／C3／C4 較快**（+5.4%／+4.1%／+3.1%），DFlash2 只在 C2 微幅領先（+2.6%）。
+* 維持 MTP 預設；`gufo-35b-df2` 保留為 A/B profile。
+* 前一次 Gorgon A/B（2026-12-16，0.41.0）是 `thinking off`；本次為對齊 Strix 0.45.0 用
+  `thinking on` —— 這兩個設定不同，**不可直接與舊 Gorgon 表比**。
+
 ## 與官方文件的落差
 
 官方（2026-12-07，UD-Q4_K_XL、短對話、所有使用者合計、內建 MTP）為

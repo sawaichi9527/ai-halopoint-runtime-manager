@@ -10,7 +10,7 @@
 ## [Unreleased]
 
 ### Changed
-- Gufo runtime 0.43.0 → 0.45.0（**Strix** 已驗證，2026-12-26；Gorgon 待升級）；4 個 profile 的 `IMAGE` tag 更新（build `3b440f2`）；MTP 量測 C1 106.8 / C2 167.0 / C3 219.1 / C4 266.6 tok/s（與 0.41.0 A/B 相比 +20~35%，0.43 未重測）；DFlash2 對照 C1 101.3 / C2 173.2 / C3 212.8 / C4 258.6、接受率 60.4% vs MTP 70.9% → **預設維持 MTP**；gufo-27b 短暫切 0.45.0 驗證 smoke PASS 後還原 35b。
+- Gufo runtime 0.43.0 → 0.45.0（**Strix 2026-12-26、Gorgon 2026-12-27** 均已升級並驗證）；4 個 profile 的 `IMAGE` tag 更新（build `3b440f2`）；Strix MTP C1 106.8 / C2 167.0 / C3 219.1 / C4 266.6 tok/s，Gorgon（1M×4）MTP C1 110.4 / C2 176.0 / C3 231.1 / C4 277.2；兩台 DFlash2 對照皆只在 C2 微幅領先（Strix +3.7%、Gorgon +2.6%）、接受率較低（Strix 60.4%、Gorgon 60.6% vs MTP 70.9%／70.8%）→ **預設維持 MTP**；Gorgon 0.45.0 image 經 Strix SSH 串流載入（ghcr pull 卡住）；gufo-27b 兩台均為 0.45.0（Strix 短暫驗證後停、Gorgon 常駐）。
 - LiteLLM 1.114.1 → 1.115.1（**Strix＋Gorgon**，image digest `77a58296…`，2026-12-26）；既有 config／env／compose 參數不變；1 個新 migration 自動套用（`20261210090000_organization_budget_email`）；兩台升級前 DB 備份、升級後 /health／實測驗證通過（Strix 的 27b 刻意不同步運行、Gorgon 四條後端全 healthy）；Gorgon 的 registry pull 路徑不穩，影像改經 Strix `docker save/scp/load` 傳輸（md5 驗證）。安全比對：2026-12-16～18 advisory 批次（含 9.9／9.8 critical）1.114.1 已全部修復，升級属 bug fixes。
 
 - 文件：`docs/LITELLM.md` 新增「可選設定評估（1.114.x）」——`stream_ttft_timeout`、`use_spend_logs_ledger`、`--reset_pipelined_requests`、`model_info.mode` 目前皆未啟用、原因與未來重評估條件。
