@@ -27,18 +27,39 @@ Gorgon `100.88.111.207:1235`（tailnet only，無 Funnel）。
 
 ## 版本
 
-- Image：`docker.litellm.ai/berriai/litellm@sha256:978a6546f3789c5632eed2416c3fd9e908632d7ce330ab9ba3d48fe1022029d6`
-  （LiteLLM **1.114.1**，2026-12-19 由 1.113.0 升級）。
-- 既有 `config.yaml`、`litellm.env`、compose 參數不需變更；只更新 image digest。
-- 升級注意：
+- **Strix** image：`docker.litellm.ai/berriai/litellm@sha256:77a5829661ef3bcf03ba661ce9e59668ceaab6e1d1dc6dc52b14811209c43110`
+  （LiteLLM **1.115.1**，2026-12-26 由 1.114.1 升級）。
+- **Gorgon** image：仍為 `…@sha256:978a6546f378…`（**1.114.1**，2026-12-19 由 1.113.0 升級）；待升級。
+- 既有 `config.yaml`、`litellm.env`、compose 參數不變；只更新 image digest（`scripts/hp-litellm.sh` 第 26 行預設值）。
+- 升級動機與安全比對（2026-12-26）：
+  - BerriAI 於 2026-12-16～18 公布大量 advisories（含兩條 critical：
+    [GHSA-6g5v-v6mm-qqfv](https://github.com/BerriAI/litellm/security/advisories/GHSA-6g5v-v6mm-qqfv) 9.9、
+    [GHSA-pr9m-xfj5-j534](https://github.com/BerriAI/litellm/security/advisories/GHSA-pr9m-xfj5-j534) 9.8）。
+    逐條比對 GitHub advisory 影響區間：**1.114.1 已含全部修復**（9.9 那條正好在 1.114.1 修復，
+    其餘終止於 1.114.0 或更早）。升 1.115.1 属 bug fixes（Anthropic/Bedrock thinking-block 400 等），
+    非安全急件。
+  - 唯一仍「命中」1.114.1／1.115.1 的公告是 GHSA-mpqq-3cc5-fgh2（low，auth 失敗時
+    virtual key 明文進 spend logs；區間 `>=1.86.0`、無 patched 版本）——升級不解這一條。
+- 1.115.x 升級注意：
+  - 1.115.0 有 1 個新 migration（`20261210090000_organization_budget_email`），
+    Strix 升級時由 prisma migrate deploy 自動套用（全部成功）。
+  - 1.115.0 的 Admin UI 404 known issue 只影響 pip 安裝，Docker 不受影響（1.115.1 已修正）。
+  - 1.115.1 唯一 Action required 是 spend-log collector sidecar ＋內建 PgBouncer 的部署
+    需讓 `DATABASE_URL` 含密碼；本部署未用該功能，不受影響。
+- 升級前備份（Strix）：`~/docker-stacks/backups/20261226-litellm-1.115.1/`
+  （`litellm-db.sql.gz` 41.9 MB gzip 驗證通過＋舊 compose／config／script）。
+- 升級後驗證（Strix，2026-12-26）：容器內 `litellm 1.115.1`；`/health/liveliness` 200；
+  healthy = gufo-35b／aeon／bbu；`halopoint litellm test gufo-35b` 正確 key 0.17 s → `model=gufo-35b`；
+  錯 key 401；`/v1/models` 四個 alias 齊；DB row counts 升級前後一致
+  （tokens=1、users=1）；重啟後 5 分鐘 log 零 error。
+  **注意**：gufo-27b（:1935）升級前即未運行（無容器、無 listening），LiteLLM 正確標記
+  unhealthy 且 27b 請求照設計 fallback 到 aeon；與本次升級無關，待另行處置。
+- 歷史（1.114.1，2026-12-19）：
   - 1.113.7/1.114.1 起 client 的 `Content-Type` 需與 body 一致（JSON 用
     `application/json`），否則 key 檢查可能回 401/403。
-  - 1.114.0 的 DB migrations 已於升級時套用（278 筆）；1.114.1 本身無新增 migration。
-    一個 destructive migration（`restore_daily_team_spend_key`）會等 1 小時。
   - 官方 Docker image 已含 `meteorjson`；只有 pip 安裝才需 `litellm[proxy]`。
   - 新可選參數（本部署未啟用）：`stream_ttft_timeout`、
     `--reset_pipelined_requests`、`use_spend_logs_ledger`、`user_url_*`（MCP 用）。
-  - 升級前 DB 備份在 `~/backups/litellm-upgrade-<timestamp>/`。
 
 ## 金鑰與資料庫
 
