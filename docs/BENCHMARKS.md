@@ -18,6 +18,12 @@ HP_BENCH_TOKENS=512 halopoint bench
 **方法注意事項**：profile 之間的 A/B 必須「每次重新啟動一個乾淨行程再測」，
 否則 `/metrics` 的投機計數器會累加，接受率失真。下表的數字都遵循這個做法。
 
+**干擾控制（2026-12-26 補）**：此機同時有 hermes 流量。bench 前先確認 `/slots` 無
+`is_processing`；必要時 `halopoint litellm stop`（bench 直打 :1934），量完再
+`halopoint litellm start`。量測後用 gufo log 檢查該窗口內只有 bench 的 276-byte POST。
+0.45.0 第一次量測時，一次 120K-token 外部請求（170.9 s）造成 C1 掉到 43 tok/s、C2 膨脹到
+25.4 s，那次之後的數字全部剔除。
+
 ## 環境（2026-12-09）
 
 | 項目 | 值 |
@@ -291,6 +297,30 @@ DFlash2 為對齊 4×1M，測試期間暫用主機覆寫
   `gufo-35b-df2` 保留為 A/B profile。
 * 注意 MTP 與 DFlash2 的每步 draft 數皆為自適應（上限 n=7），不是固定值；
   log 的 `draft_proposed/draft_rounds` 是實際選出的寬度。
+
+## 0.45.0 升級後 A/B：MTP vs DFlash2（Strix Halo，2026-12-26）
+
+Image `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0`（build `3b440f2`）、同一份
+SC117 UD-Q4_K_XL（`a61b6957…`）。`gufo-35b`：Strix 既有 profile（512K×6、MTP）；
+`gufo-35b-df2`：repo 預設（256K×4、DFlash2 0.22 GiB drafter）。`thinking on`、
+256 output tokens、`temperature 0`、前綴全命中（`prompt_n 0`）。量測期間 LiteLLM 暫停、
+`/slots` 閒置；MTP 3 次（同一行程）、DFlash2 2 次（切 profile 後新行程）。
+
+| profile | 模式 | C1 | C2 | C3 | C4 | 接受率（weighted） |
+|---|---|---:|---:|---:|---:|---:|
+| `gufo-35b` | MTP（內建） | **107.1 / 106.1 / 107.1**（106.8） | 166.2 / 167.2 / 167.5（167.0） | **221.9 / 219.5 / 215.8**（219.1） | **269.4 / 265.9 / 264.5**（266.6） | **70.9%**（5,187 / 7,314） |
+| `gufo-35b-df2` | DFlash2（0.22 GiB drafter） | 101.1 / 101.4（101.3） | **173.0 / 173.3**（173.2） | 215.0 / 210.6（212.8） | 262.9 / 254.2（258.6） | 60.4%（3,517 / 5,819） |
+
+（接受率＝ gufo completed log 的 `draft_accepted`（合計）/ `draft_proposed`（合計），含 warmup。）
+
+**結論**
+
+* **MTP 在 C1／C3／C4 較快**（+5.4%／+3.0%／+3.1%），DFlash2 只在 C2 微幅領先（+3.7%）。
+* **維持 MTP 為預設**（`gufo-35b`）；`gufo-35b-df2` 保留為 A/B profile。
+* 0.43.0 沒有重測 benchmark；與 0.41.0 時代 Strix A/B（上文「A/B 二」）相比（趨勢參考）：
+  MTP C1 88.9 → 106.8（+20%）、C4 197.8 → 266.6（+35%）；DFlash2 C1 88.0 → 101.3。
+* DFlash2 接受率 60.4%，低於 0.41.0 時代 Strix 的 ~67%；0.45 改動了 drafter 的輸入
+  （讀 trunk BF16 embedding／Q6_K head、移除 Q8_0 head copy），接受率下降但吞吐仍小勝 C2。
 
 ## 與官方文件的落差
 

@@ -1,5 +1,8 @@
 # 部署：Gufo v0.43.0 單機（Qwen4-35B-A3B / Qwen3.8-27B）
 
+> **歷史文件**：此文件記錄 Gufo v0.43.0 的部署。現行版本與升級記錄見
+> [DEPLOY_GUFO_v0.45.0.md](DEPLOY_GUFO_v0.45.0.md)。
+
 現行 runtime：`ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0`。
 0.41.0 時代的完整設計、記憶體預算與歷史量測見
 [DEPLOY_GUFO_v0.41.0.md](DEPLOY_GUFO_v0.41.0.md)（歷史文件）；平台專屬設定與
