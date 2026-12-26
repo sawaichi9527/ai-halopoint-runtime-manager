@@ -29,7 +29,8 @@ Gorgon `100.88.111.207:1235`（tailnet only，無 Funnel）。
 
 - **Strix** image：`docker.litellm.ai/berriai/litellm@sha256:77a5829661ef3bcf03ba661ce9e59668ceaab6e1d1dc6dc52b14811209c43110`
   （LiteLLM **1.115.1**，2026-12-26 由 1.114.1 升級）。
-- **Gorgon** image：仍為 `…@sha256:978a6546f378…`（**1.114.1**，2026-12-19 由 1.113.0 升級）；待升級。
+- **Gorgon** image：`…@sha256:77a5829661ef…`（**1.115.1**，2026-12-26 升級，與 Strix 同 digest；
+  Gorgon 的 registry pull 路徑不穩，影像改經 Strix `docker save/scp/load` 傳輸——詳見 Gorgon repo 的 LITELLM.md）。
 - 既有 `config.yaml`、`litellm.env`、compose 參數不變；只更新 image digest（`scripts/hp-litellm.sh` 第 26 行預設值）。
 - 升級動機與安全比對（2026-12-26）：
   - BerriAI 於 2026-12-16～18 公布大量 advisories（含兩條 critical：
@@ -52,8 +53,8 @@ Gorgon `100.88.111.207:1235`（tailnet only，無 Funnel）。
   healthy = gufo-35b／aeon／bbu；`halopoint litellm test gufo-35b` 正確 key 0.17 s → `model=gufo-35b`；
   錯 key 401；`/v1/models` 四個 alias 齊；DB row counts 升級前後一致
   （tokens=1、users=1）；重啟後 5 分鐘 log 零 error。
-  **注意**：gufo-27b（:1935）升級前即未運行（無容器、無 listening），LiteLLM 正確標記
-  unhealthy 且 27b 請求照設計 fallback 到 aeon；與本次升級無關，待另行處置。
+  **注意**：gufo-27b（:1935）在 Strix **刻意不同步運行**（2026-12-26 維護者確認；升級前即無容器、
+  無 listening），LiteLLM 正確標記 unhealthy 且 27b 請求照設計 fallback 到 aeon。Gorgon 的 27b 則有在跑。
 - 歷史（1.114.1，2026-12-19）：
   - 1.113.7/1.114.1 起 client 的 `Content-Type` 需與 body 一致（JSON 用
     `application/json`），否則 key 檢查可能回 401/403。
