@@ -27,10 +27,8 @@ Gorgon `100.88.111.207:1235`（tailnet only，無 Funnel）。
 
 ## 版本
 
-- **Strix** image：`docker.litellm.ai/berriai/litellm@sha256:77a5829661ef3bcf03ba661ce9e59668ceaab6e1d1dc6dc52b14811209c43110`
+- Image（兩台同 digest）：`docker.litellm.ai/berriai/litellm@sha256:77a5829661ef3bcf03ba661ce9e59668ceaab6e1d1dc6dc52b14811209c43110`
   （LiteLLM **1.115.1**，2026-12-26 由 1.114.1 升級）。
-- **Gorgon** image：`…@sha256:77a5829661ef…`（**1.115.1**，2026-12-26 升級，與 Strix 同 digest；
-  Gorgon 的 registry pull 路徑不穩，影像改經 Strix `docker save/scp/load` 傳輸——詳見 Gorgon repo 的 LITELLM.md）。
 - 既有 `config.yaml`、`litellm.env`、compose 參數不變；只更新 image digest（`scripts/hp-litellm.sh` 第 26 行預設值）。
 - 升級動機與安全比對（2026-12-26）：
   - BerriAI 於 2026-12-16～18 公布大量 advisories（含兩條 critical：
@@ -43,18 +41,31 @@ Gorgon `100.88.111.207:1235`（tailnet only，無 Funnel）。
     virtual key 明文進 spend logs；區間 `>=1.86.0`、無 patched 版本）——升級不解這一條。
 - 1.115.x 升級注意：
   - 1.115.0 有 1 個新 migration（`20261210090000_organization_budget_email`），
-    Strix 升級時由 prisma migrate deploy 自動套用（全部成功）。
+    兩台升級時均由 prisma migrate deploy 自動套用（全部成功）。
   - 1.115.0 的 Admin UI 404 known issue 只影響 pip 安裝，Docker 不受影響（1.115.1 已修正）。
   - 1.115.1 唯一 Action required 是 spend-log collector sidecar ＋內建 PgBouncer 的部署
     需讓 `DATABASE_URL` 含密碼；本部署未用該功能，不受影響。
-- 升級前備份（Strix）：`~/docker-stacks/backups/20261226-litellm-1.115.1/`
-  （`litellm-db.sql.gz` 41.9 MB gzip 驗證通過＋舊 compose／config／script）。
-- 升級後驗證（Strix，2026-12-26）：容器內 `litellm 1.115.1`；`/health/liveliness` 200；
-  healthy = gufo-35b／aeon／bbu；`halopoint litellm test gufo-35b` 正確 key 0.17 s → `model=gufo-35b`；
-  錯 key 401；`/v1/models` 四個 alias 齊；DB row counts 升級前後一致
-  （tokens=1、users=1）；重啟後 5 分鐘 log 零 error。
-  **注意**：gufo-27b（:1935）在 Strix **刻意不同步運行**（2026-12-26 維護者確認；升級前即無容器、
-  無 listening），LiteLLM 正確標記 unhealthy 且 27b 請求照設計 fallback 到 aeon。Gorgon 的 27b 則有在跑。
+- **影像傳輸方式（Gorgon 特有）**：Gorgon → docker.litellm.ai 的 pull 路徑不穩
+  （兩次 stuck：第一次無 TCP 連線、第二次 TCP 建立後 11 分鐘零位元組；`/var/lib/docker/tmp`
+  無增長）。改為自 Strix 傳輸：`docker save`（564 MB tar）→ `scp` → `docker load`，
+  md5 雙端一致（`ec240ce3…`），load 後 RepoDigests 自動帶上相同 digest，
+  再以 `docker pull <digest>` 確認「Image is up to date」（PULL_RC=0）。
+  若将来 Gorgon 需要重新 pull，先測 registry 路徑，不通就再走 Strix 傳輸。
+- **Strix → Gorgon SSH 金鑰（2026-12-26 新建）**：Strix `eye@Mobius` 的
+  `~/.ssh/id_ed25519` 已加入 Gorgon `eye@mobiusGorgonHalo` 的 authorized_keys，
+  供影像傳輸與日後的 host-to-host 操作；Gorgon 端 known_hosts 已接受。
+- 升級前備份（兩台同目錄名 `~/docker-stacks/backups/20261226-litellm-1.115.1/`）：
+  Strix `litellm-db.sql.gz` 41.9 MB、Gorgon 33 MB，皆 gzip 驗證通過＋舊 compose／config／script。
+- 升級後驗證（2026-12-26）：
+  - **Strix**：容器內 `litellm 1.115.1`；healthy = gufo-35b／aeon／bbu；
+    `halopoint litellm test gufo-35b` 正確 key 0.17 s → `model=gufo-35b`、錯 key 401；
+    DB row counts 升級前後一致；log 零 error。gufo-27b（:1935）在 Strix
+    **刻意不同步運行**（2026-12-26 維護者確認），LiteLLM 正確標記 unhealthy，
+    27b 請求照設計 fallback 到 aeon。
+  - **Gorgon**：容器內 `litellm 1.115.1`；**四條**後端全 healthy
+    （gufo-35b／gufo-27b／aeon／bbu）；`halopoint litellm test` 35b 0.14 s、27b 0.44 s
+    皆回正確 model、錯 key 401；DB row counts 升級前後一致；log 零 error。
+    Gorgon 為嚴格模式（`LITELLM_FALLBACKS` 留空），fallback 行為未驗證（設計上無 fallback）。
 - 歷史（1.114.1，2026-12-19）：
   - 1.113.7/1.114.1 起 client 的 `Content-Type` 需與 body 一致（JSON 用
     `application/json`），否則 key 檢查可能回 401/403。

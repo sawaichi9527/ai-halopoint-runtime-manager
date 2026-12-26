@@ -10,7 +10,7 @@
 ## [Unreleased]
 
 ### Changed
-- LiteLLM 1.114.1 → 1.115.1（**Strix**，image digest `77a58296…`，2026-12-26）；既有 config／env／compose 參數不變；1 個新 migration 自動套用（`20261210090000_organization_budget_email`）；升級前 DB 備份、升級後 /health／實測／fallback 驗證通過；**Gorgon 已於同日升級至 1.115.1**（同 digest；經 Strix 傳輸影像）。安全比對：2026-12-16～18 advisory 批次（含 9.9／9.8 critical）1.114.1 已全部修復，升級属 bug fixes。
+- LiteLLM 1.114.1 → 1.115.1（**Strix＋Gorgon**，image digest `77a58296…`，2026-12-26）；既有 config／env／compose 參數不變；1 個新 migration 自動套用（`20261210090000_organization_budget_email`）；兩台升級前 DB 備份、升級後 /health／實測驗證通過（Strix 的 27b 刻意不同步運行、Gorgon 四條後端全 healthy）；Gorgon 的 registry pull 路徑不穩，影像改經 Strix `docker save/scp/load` 傳輸（md5 驗證）。安全比對：2026-12-16～18 advisory 批次（含 9.9／9.8 critical）1.114.1 已全部修復，升級属 bug fixes。
 
 - 文件：`docs/LITELLM.md` 新增「可選設定評估（1.114.x）」——`stream_ttft_timeout`、`use_spend_logs_ledger`、`--reset_pipelined_requests`、`model_info.mode` 目前皆未啟用、原因與未來重評估條件。
 - LiteLLM 1.113.0 → 1.114.1（image digest `978a6546…`）；既有 config／env／compose 參數不變，升級前 DB 備份與 migration dry-run 通過（9 個 pending）；1.114.1 無新增 migration。
