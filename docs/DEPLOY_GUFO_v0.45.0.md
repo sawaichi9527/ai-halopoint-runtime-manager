@@ -39,8 +39,9 @@
    （27b 是 `MODE=shared`）—— 切 profile 要先 `halopoint stop <舊>`。
 7. 還原 LiteLLM：`halopoint litellm start` → health（healthy: gufo-35b／aeon／bbu；
    27b 未跑 → unhealthy）、`/v1/models` 4 alias、litellm test OK、log 零 error。
-8. 回滾：`git revert` 本次 commit（或還原備份的 `runtimes.d`）→ `halopoint restart gufo-35b`；
-   0.43.0 image 仍在本地。
+8. 回滾：`git revert` 本次 commit（或還原備份的 `runtimes.d`）→ `halopoint restart gufo-35b`。
+   **注意**：舊的 0.43.0 image 與 litellm 1.114.1 image 已於 2026-12-26 清除；回滾前需重新 pull，
+   pull 卡住時可從其他機器傳輸（`docker save | ssh ... docker load`）。
 
 ## Gorgon 升級（2026-12-27）
 
