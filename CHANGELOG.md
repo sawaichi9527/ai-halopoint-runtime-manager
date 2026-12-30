@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### Changed
+- LiteLLM 1.115.1 → 1.116.0（**Strix＋Gorgon**，image index digest `3da50b8a…`，2026-12-30）；既有 config／env／compose 參數不變；1 個新 migration 自動套用（`20261220000200_memory_text_index`）；兩台升級前 DB 備份、升級後 `/health`／`litellm test` 通過（Strix healthy = gufo-35b／aeon／bbu，27b 依設計 fallback aeon；Gorgon 四條全 healthy）；log 零 error。1.116.0 有 `security(proxy)` 修正 #59546 與 10 個 breaking-marked 變更（本部署未使用 MCP／Terraform／Vertex 等）；1.117.0-rc.1 未採用、LTS 1.108.36 未動；Gorgon 影像由 Strix `docker save/scp/load`（md5 `7592fbf3…`）。
 - 清除舊 image（2026-12-26，兩台）：`gufo-runtime:0.43.0`（`c4595aab…`）與 litellm 1.114.1（`978a6546…`）；已無容器引用，各釋放約 9 GB。
 - Gufo runtime 0.43.0 → 0.45.0（**Strix 2026-12-26、Gorgon 2026-12-27** 均已升級並驗證）；4 個 profile 的 `IMAGE` tag 更新（build `3b440f2`）；Strix MTP C1 106.8 / C2 167.0 / C3 219.1 / C4 266.6 tok/s，Gorgon（1M×4）MTP C1 110.4 / C2 176.0 / C3 231.1 / C4 277.2；兩台 DFlash2 對照皆只在 C2 微幅領先（Strix +3.7%、Gorgon +2.6%）、接受率較低（Strix 60.4%、Gorgon 60.6% vs MTP 70.9%／70.8%）→ **預設維持 MTP**；Gorgon 0.45.0 image 經 Strix SSH 串流載入（ghcr pull 卡住）；gufo-27b 兩台均為 0.45.0（Strix 短暫驗證後停、Gorgon 常駐）。
 - LiteLLM 1.114.1 → 1.115.1（**Strix＋Gorgon**，image digest `77a58296…`，2026-12-26）；既有 config／env／compose 參數不變；1 個新 migration 自動套用（`20261210090000_organization_budget_email`）；兩台升級前 DB 備份、升級後 /health／實測驗證通過（Strix 的 27b 刻意不同步運行、Gorgon 四條後端全 healthy）；Gorgon 的 registry pull 路徑不穩，影像改經 Strix `docker save/scp/load` 傳輸（md5 驗證）。安全比對：2026-12-16～18 advisory 批次（含 9.9／9.8 critical）1.114.1 已全部修復，升級属 bug fixes。

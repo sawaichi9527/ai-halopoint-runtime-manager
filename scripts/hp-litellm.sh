@@ -23,7 +23,7 @@ hp_load_host_env
 
 LITELLM_DIR="${STACK_ROOT}/halopoint-litellm"
 LITELLM_ENV="${STACK_ROOT}/config/litellm.env"
-LITELLM_IMAGE="${HP_LITELLM_IMAGE:-docker.litellm.ai/berriai/litellm@sha256:77a5829661ef3bcf03ba661ce9e59668ceaab6e1d1dc6dc52b14811209c43110}"
+LITELLM_IMAGE="${HP_LITELLM_IMAGE:-docker.litellm.ai/berriai/litellm@sha256:3da50b8ad7c69c7188b1da1bde3c42f0b60d87abdf4d931a374e916dfc041c31}"
 LITELLM_PORT="${HP_LITELLM_PORT:-1235}"
 LITELLM_CONTAINER="halopoint-litellm"
 PG_CONTAINER="halopoint-litellm-db"
