@@ -55,6 +55,14 @@ Gorgon `100.88.111.207:1235`（tailnet only，無 Funnel）。
   - **Gorgon**：容器內 `litellm 1.116.0`；**四條**後端全 healthy（gufo-35b／gufo-27b／aeon／bbu）；
     `halopoint litellm test` 35b 0.16 s、27b 0.41 s 皆正確、錯 key 401；
     DB row counts 不變（verification_tokens 0、users 0、spend_logs 70876→70888）；log 零 error。
+- 重開機後驗證（2026-12-30；使用者執行 `halopoint service down → reboot → halopoint service up`）：
+  - Strix：`litellm 1.116.0`、healthy = gufo-35b／aeon／bbu（gufo-27b 刻意未跑 → unhealthy）、
+    `litellm test` 35b 0.29 s → gufo-35b、27b 2.60 s → aeon；log 零 error。
+  - Gorgon：`litellm 1.116.0`、四條後端全 healthy；`litellm test` 35b 0.16 s、27b 0.32 s；log 零 error。
+  - 兩台 tailnet 對向 `/health/liveliness` 均 200；`tailscaled` active；`/v1/models` 皆 4 個 alias。
+- 舊 image 清除（2026-12-30，使用者同意）：兩台 `docker.litellm.ai/berriai/litellm:1.115.1`
+  （`77a58296…`）已 `docker rmi`，現役只剩 1.116.0（`3da50b8a…`）與 gufo 0.45.0；回滾需重新 pull
+  （Gorgon 可再走 Strix `docker save/scp/load`）。其他未關聯的舊 image 未動。
 - 歷史（1.115.1，2026-12-26）：`…@sha256:77a58296…`（1.114.1 升級）；1.115.x 的
   migration（`20261210090000_organization_budget_email`）與 1.115.1 的 PgBouncer sidecar 注意事項皆已完成／不受影響；
   2026-12-16～18 的 advisory 批次（含 9.9／9.8 critical）1.114.1 已全修；
